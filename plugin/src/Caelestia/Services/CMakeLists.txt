@@ -18,6 +18,9 @@ qml_module(caelestia-services
         lyrics.cpp
         sessionmanager.cpp
         networkusage.cpp
+        # NIRI-PORT(F20, F21): GeoClue2 client and map server client
+        geoclue.cpp
+        mapserver.cpp
     LIBRARIES
         Qt::Concurrent
         Qt::DBus

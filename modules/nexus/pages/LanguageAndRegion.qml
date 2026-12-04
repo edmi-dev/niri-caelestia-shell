@@ -59,6 +59,22 @@ PageBase {
         }
     ]
 
+    // NIRI-PORT(F20): location sources (there must be one for each value of the LocationProvider enum)
+    readonly property list<MenuItem> locationItems: [
+        MenuItem {
+            text: Tr.trCtx("Auto", "location source")
+            value: LocationProvider.Auto
+        },
+        MenuItem {
+            text: "GeoClue"
+            value: LocationProvider.GeoClue
+        },
+        MenuItem {
+            text: Tr.trCtx("IP address", "location source")
+            value: LocationProvider.Ip
+        }
+    ]
+
     title: Tr.tr("Language & region")
 
     ColumnLayout {
@@ -147,6 +163,75 @@ PageBase {
                     text: Tr.tr("Choose your weather location on a map in a future update")
                     color: Colours.palette.m3outlineVariant
                     font: Tokens.font.body.small
+                }
+            }
+        }
+
+        // NIRI-PORT(F20): where the location comes from and how often it is checked;
+        // F21: a place saved on the map server as the weather's
+        SectionHeader {
+            text: Tr.tr("Location")
+        }
+
+        SelectRow {
+            first: true
+            label: Tr.tr("Location source")
+            subtext: {
+                if (GlobalConfig.services.locationProvider === LocationProvider.Ip)
+                    return Tr.tr("Approximate, by IP address");
+                if (!Location.available)
+                    return Location.strict ? Tr.tr("GeoClue is not available") : Tr.tr("GeoClue is not available: by IP address");
+                if (Location.valid)
+                    // TRANSLATORS: %1 = coordinates, %2 = accuracy in metres
+                    return Tr.tr("GeoClue: %1, ±%2 m").arg(Location.rounded(4)).arg(Math.round(Location.accuracy));
+                if (Location.busy || Location.pending)
+                    return Tr.tr("GeoClue: locating…");
+                return Location.strict ? Tr.tr("GeoClue has no fix") : Tr.tr("GeoClue has no fix: by IP address");
+            }
+            menuItems: root.locationItems
+            active: root.locationItems.find(i => i.value === GlobalConfig.services.locationProvider)
+            onSelected: item => GlobalConfig.services.locationProvider = item.value
+        }
+
+        StepperRow {
+            label: Tr.tr("Location check")
+            subtext: Tr.tr("How often the location is checked (minutes)")
+            value: GlobalConfig.services.locationInterval
+            from: 5
+            to: 240
+            stepSize: 5
+            onMoved: v => GlobalConfig.services.locationInterval = v
+        }
+
+        SelectRow {
+            last: true
+            label: Tr.tr("Weather location")
+            subtext: Weather.city ? Tr.tr("Now: %1").arg(Weather.city) : Tr.tr("A saved place, or wherever this device is")
+            menuItems: [autoPlace, ...placeItems.instances]
+            active: menuItems.find(i => i.value === GlobalConfig.services.weatherLocation) ?? null
+            fallbackIcon: "location_on"
+            fallbackText: GlobalConfig.services.weatherLocation
+            onSelected: item => GlobalConfig.services.weatherLocation = item.value
+
+            MenuItem {
+                id: autoPlace
+
+                text: Tr.trCtx("Auto", "weather location")
+                icon: "my_location"
+                value: ""
+            }
+
+            Variants {
+                id: placeItems
+
+                model: MapWallpaper.places
+
+                MenuItem {
+                    required property var modelData
+
+                    text: modelData.n
+                    icon: "location_on"
+                    value: `${modelData.la},${modelData.lo}`
                 }
             }
         }

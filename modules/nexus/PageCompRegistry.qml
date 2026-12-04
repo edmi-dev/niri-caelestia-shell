@@ -37,6 +37,10 @@ QtObject {
                 Component {
                     ColourSelect {}
                 }
+                // NIRI-PORT(F21): map wallpaper settings (sub page 4)
+                Component {
+                    MapWallpaperPage {}
+                }
             }
         },
 

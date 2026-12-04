@@ -46,6 +46,27 @@ class BackgroundVisualiser : public settings::ObjectNode {
     CONFIG_PROPERTY(qreal, spacing, 1)
 };
 
+// NIRI-PORT(F21): the map server's isometric map (amo-launcher-pixel, mangamapd) as the wallpaper
+class MapWallpaper : public settings::ObjectNode {
+    CONFIG_NODE(MapWallpaper, settings::ObjectNode)
+
+    CONFIG_PROPERTY(bool, enabled, false)
+    // Empty: SERVER from ~/.config/manga-isomap/server.env. The token is always read from that file.
+    CONFIG_PROPERTY(QString, server, {})
+    // Empty: where this device is; "phone": the phone's last fix; a saved place's name; or "lat,lon"
+    CONFIG_PROPERTY(QString, place, {})
+    // 1 (closest) to 3 (widest)
+    CONFIG_PROPERTY(int, zoom, 2)
+    // Camera: 0 north, 1 east, 2 south, 3 west
+    CONFIG_PROPERTY(int, turn, 0)
+    // Hour the map is lit for, 0-23; -1: the current hour
+    CONFIG_PROPERTY(int, hour, -1)
+    // Six hex digits each; empty: the colour scheme's
+    CONFIG_PROPERTY(QString, ink, {})
+    CONFIG_PROPERTY(QString, paper, {})
+    CONFIG_PROPERTY(QString, accent, {})
+};
+
 class BackgroundConfig : public settings::ObjectNode {
     CONFIG_NODE(BackgroundConfig, settings::ObjectNode)
 
@@ -53,6 +74,8 @@ class BackgroundConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, wallpaperEnabled, true)
     CONFIG_SUBOBJECT(DesktopClock, desktopClock)
     CONFIG_SUBOBJECT(BackgroundVisualiser, visualiser)
+    // NIRI-PORT(F21)
+    CONFIG_GLOBAL_SUBOBJECT(MapWallpaper, mapWallpaper)
 };
 
 } // namespace caelestia::config

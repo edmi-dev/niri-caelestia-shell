@@ -1,11 +1,17 @@
 # Port state
-Upstream base: a3a8fe59aba2c0048ab02dc817748678f96076ff   Branch: niri-v2   Updated: 2026-10-24
+Upstream base: a3a8fe59aba2c0048ab02dc817748678f96076ff   Branch: niri-v2   Updated: 2026-12-05
 
 ## Current step
 S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2). Система переключена (system-308), шелл работает
 как `caelestia.service`, QML в пакете = HEAD niri-v2 (кроме сборочных подстановок).
 
 ## In progress
+- F20 (GeoClue2: `services.locationProvider`/`locationInterval`, погода по точке; просьба 2026-12-05) — сделано, ждём живой
+  проверки (VERIFY.md → F20). nixos-config (не закоммичено агентом): `hosts/kurva-lenovo/default.nix` — `services.geoclue2`
+  + `appConfig."caelestia-shell"`; `caelestia-niri-v2/default.nix` — seed `locationProvider`/`locationInterval`.
+  Чтобы погода шла по GeoClue, `weatherLocation` в shell.json должен быть пуст (UI: Weather location → Auto).
+- F21 (обои-карта с mangamapd, `background.mapWallpaper`, общие точки; просьба 2026-12-05) — сделано, ждём живой проверки
+  (VERIFY.md → F21). Человеку: на ноутбуке нужен `~/.config/manga-isomap/server.env` с `SERVER`/`TOKEN`.
 - Ползунок яркости не двигается от клавиш (2026-10-25): в `hosts/kurva-lenovo/config/niri.kdl:433-434` клавиши зовут
   `brightnessctl` напрямую, шелл читает яркость только при старте → не знает об изменении. Человеку дан дифф:
   раскомментировать строки 35-36 в `modules/laptop/caelestia-niri-v2/caelestia.kdl` (IPC `brightness increase/decrease`).
@@ -35,7 +41,7 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
 ## Ограничения окружения агента
 - Агент работает как `claude-agent` (uid 991): нет доступа к `$NIRI_SOCKET`, user-шине systemd, журналу edmi,
   `~/.local/state`. Живые данные — через дамп от человека (`/tmp/niri-live.txt`, команда в отчёте 2026-10-17).
-- Правки в `/home/edmi/nixos-config` агенту запрещены (классификатор) — давать человеку точный дифф.
+- Правки в `/home/edmi/nixos-config`: 2026-12-05 Edit прошёл (раньше блокировал классификатор); коммит/сборка там — только по просьбе.
 
 ## Next action
 Идти по VERIFY.md по одному шагу с человеком. S5b launcher/Mod+D — ✓ (2026-10-25). S5c ✓ кроме п.5 (отложен). Сейчас: S6 п.3
@@ -59,7 +65,7 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
 - От `Caelestia.Niri` предупреждений нет.
 
 ## Metrics
-boundary-allowlist: 0 · fhs-allowlist: 0 · flake check: green (2026-10-17) · closure без hyprland · `spirv-opt` не найден
+boundary-allowlist: 0 · fhs-allowlist: 0 · flake check: green (2026-12-05) · closure без hyprland · `spirv-opt` не найден
 при сборке шейдеров (некритично, шейдеры без оптимизации)
 
 ## Blocked / pending decisions

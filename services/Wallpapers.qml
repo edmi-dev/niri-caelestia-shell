@@ -16,7 +16,8 @@ Searcher {
     readonly property string fallback: Quickshell.shellPath("assets/wallpaper.webp")
 
     property bool showPreview: false
-    readonly property string current: showPreview ? previewPath : actualCurrent
+    // NIRI-PORT(F21): the map wallpaper, while it is on and has a picture, stands in for the chosen one
+    readonly property string current: showPreview ? previewPath : MapWallpaper.active ? MapWallpaper.path : actualCurrent
     property string previewPath
     property string actualCurrent
     property bool previewColourLock

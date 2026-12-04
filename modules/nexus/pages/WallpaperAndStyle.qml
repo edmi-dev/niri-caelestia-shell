@@ -196,5 +196,15 @@ PageBase {
             checked: !Colours.light
             onToggled: Colours.setMode(checked ? "dark" : "light")
         }
+
+        // NIRI-PORT(F21): the map server's map as the wallpaper
+        NavRow {
+            first: true
+            last: true
+            icon: "map"
+            text: Tr.tr("Map wallpaper")
+            subtext: GlobalConfig.background.mapWallpaper.enabled ? Tr.trCtx("On", "map wallpaper") : Tr.trCtx("Off", "map wallpaper")
+            onClicked: root.nState.openSubPage(4) // Map wallpaper page
+        }
     }
 }

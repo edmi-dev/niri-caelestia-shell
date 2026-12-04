@@ -77,6 +77,22 @@
 - [ ] Профиль сменён из терминала → при следующем открытии поповера подсвечен он.
 - [ ] Desktop: прежняя пилюля на 3 кнопки (power-profiles-daemon).
 
+## F21 — Обои-карта (2026-12-05)
+- [ ] На ноутбуке есть `~/.config/manga-isomap/server.env` (`SERVER=http://10.0.0.6:8788`, `TOKEN=…`), WireGuard поднят.
+- [ ] Settings → Wallpaper & style → Map wallpaper → включить: через 1–2 мин (первая отрисовка) фон — карта в цветах темы.
+- [ ] Scale ×2/×1/×0.5, Camera N/E/S/W — картинка меняется; Place: This device / Phone / сохранённая точка.
+- [ ] «Light by time of day» выкл. + Hour — освещение карты под заданный час.
+- [ ] Saved places: имя + Enter сохраняет текущее место; якорь, «погода отсюда», удаление; список виден на телефоне.
+- [ ] Выключить — возвращаются прежние обои; схема цветов при включении/выключении не меняется.
+- [ ] `caelestia-shell ipc call mapWallpaper status` / `refresh` / `toggle`.
+
+## F20 — GeoClue2 (2026-12-05)
+- [ ] После switch: `systemctl status geoclue` активируется при старте шелла; в `/etc/geoclue/geoclue.conf` есть `[caelestia-shell]`.
+- [ ] Settings → Language & region → Location: «GeoClue: <координаты>, ±N m» (не «by IP address»).
+- [ ] Weather location = Auto (`weatherLocation` пуст): город в dashboard — фактический, а не по IP.
+- [ ] Location source = IP address → подпись «Approximate, by IP address»; обратно Auto → снова GeoClue.
+- [ ] Location check: поставить 5 мин, `journalctl -u geoclue -f` — запросы примерно раз в 5 мин.
+
 ## F19 — Таймауты простоя из профиля power-switch (2026-10-24)
 - [ ] `pgrep -a hypridle` пусто (второго idle-менеджера нет).
 - [ ] `power-switch idle` печатает `lock=… dpms=… sleep=…` текущего профиля; `caelestia-shell ipc call powerSwitch get` — тот же профиль.

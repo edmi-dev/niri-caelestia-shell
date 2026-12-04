@@ -26,6 +26,10 @@ class ServiceConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(QString, weatherLocation, {})
     // Auto guesses based on locale
     CONFIG_GLOBAL_ENUM_PROPERTY(TemperatureUnit, weatherUnits, TemperatureUnit::Auto)
+    // NIRI-PORT(F20): GeoClue2 as a location source; Auto falls back to the IP lookup when GeoClue has no fix
+    CONFIG_GLOBAL_ENUM_PROPERTY(LocationProvider, locationProvider, LocationProvider::Auto)
+    // Minutes between location checks
+    CONFIG_GLOBAL_PROPERTY(int, locationInterval, 30)
     // Always Celsius by default cause apparently even imperial system users don't use Fahrenheit for perf temps?
     CONFIG_GLOBAL_ENUM_PROPERTY(TemperatureUnit, sensorUnits, TemperatureUnit::Celsius)
     // Binary (KiB/MiB/GiB) or decimal (KB/MB/GB) data sizes

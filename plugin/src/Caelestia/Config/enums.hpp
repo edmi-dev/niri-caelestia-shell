@@ -26,6 +26,8 @@ ENUM(NotifsFullscreen, On, Off)
 ENUM(TemperatureUnit, Auto, Celsius, Fahrenheit, Kelvin)
 ENUM(DataUnit, Binary, Decimal)
 ENUM(ClockFormat, Auto, TwelveHour, TwentyFourHour)
+// NIRI-PORT(F20): where the location comes from
+ENUM(LocationProvider, Auto, GeoClue, Ip)
 
 #undef ENUM
 

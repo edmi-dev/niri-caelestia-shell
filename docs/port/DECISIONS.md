@@ -184,3 +184,33 @@
   UNVERIFIED — FileView продолжает следить после замены файла через rename (power-tlp-apply пишет `current.tmp` → `mv`);
   запасной путь — refresh при открытии поповера.
 - Яркость (dim из старого hypridle) не переносилась: в шелле нет такого idle-действия.
+
+## Геолокация через GeoClue2 (F20, просьба человека 2026-12-05)
+- Источник места — `services.locationProvider`: `Auto` (по умолчанию: GeoClue, если он есть на системной шине и дал точку,
+  иначе поиск по IP, как в upstream), `GeoClue` (только он, без IP), `Ip`. Период — `services.locationInterval` (минуты, 30).
+- Клиент — `Caelestia.Services.GeoClue` (QtDBus, все вызовы асинхронные): `GetClient` → `DesktopId` =
+  `caelestia-shell`, `RequestedAccuracyLevel` = 8 (exact) → `Start` → первая `LocationUpdated` → чтение `Location` → `Stop`.
+  Между проверками клиент остановлен, Wi-Fi ради шелла не сканируется. Таймаут 60 с; по таймауту читается прежняя точка клиента.
+- Погода: `weatherLocation` по-прежнему главнее всего. Пусто → точка GeoClue (округление до 0.01°, ≈1 км, чтобы дрожание
+  точки не перезапрашивало погоду), нет точки → IP. Ответ ip-api, пришедший после точки GeoClue, отбрасывается.
+- NixOS: `services.geoclue2.enable` + `appConfig."caelestia-shell" = { isAllowed = true; isSystem = true; }` (без агента).
+- VERIFIED (busctl, desktop, 2026-12-05): интерфейс `org.freedesktop.GeoClue2.Manager` имеет `GetClient`; в `geoclue.conf`
+  NixOS Wi-Fi-база — `api.beacondb.net`. UNVERIFIED: весь путь до точки (у агента `GetClient` на desktop не ответил за 25 с,
+  секции `caelestia-shell` там нет) и то, что `LocationUpdated` приходит при повторном `Start` без смены места — на этот
+  случай по таймауту читается свойство `Location` клиента.
+
+## Обои-карта (F21, просьба человека 2026-12-05)
+- Картинку рисует сервер карт `mangamapd` (amo-launcher-pixel, `GET /wallpaper`), шелл только спрашивает и показывает:
+  `services/MapWallpaper.qml` + `Caelestia.Services.MapServer` (GET в файл, PUT, заголовок `Authorization: Bearer`).
+  Адрес и токен — из `~/.config/manga-isomap/server.env` (`SERVER=`, `TOKEN=`), того же файла, что у скриптов карты;
+  адрес можно переопределить в `background.mapWallpaper.server`. Токен в shell.json не хранится.
+- Настройки `background.mapWallpaper`: `enabled`, `place` ("" — где устройство, `phone`, имя сохранённой точки, `lat,lon`),
+  `zoom` 1–3, `turn` 0–3, `hour` (−1 — текущий час), `ink`/`paper`/`accent` (пусто — `m3onSurface`/`m3surface`/`m3primary`).
+- Карта подменяет `Wallpapers.current` и не трогает `caelestia wallpaper`: выбранные обои и цветовая схема остаются
+  прежними (иначе схема считалась бы с карты, а карта рисуется в цветах схемы — круг).
+- Размер — у самого большого экрана (в пикселях); на остальных картинка обрезается. Картинки — в
+  `~/.cache/caelestia/mapwallpaper` (48 последних), имя — md5 запроса; без связи с сервером показывается уже скачанное.
+- Сохранённые точки общие с телефоном: `GET/PUT /places` сервера. ВНИМАНИЕ: телефон при изменении своего
+  `places.json` шлёт `PUT` всем списком и затирает точки, добавленные с компьютера (поведение amo-launcher-pixel,
+  не правилось). Слежение телефона (`/track`) на `/wallpaper` не влияет; «идти за телефоном» = место `phone`.
+- Метки (пина) на обоях нет: сервер рисует картинки без неё.

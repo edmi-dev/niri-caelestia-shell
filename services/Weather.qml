@@ -49,6 +49,13 @@ Singleton {
             } else {
                 fetchCoordsFromCity(configLocation);
             }
+        } else if (Location.strict || Location.pending || Location.rounded(2)) {
+            // NIRI-PORT(F20): GeoClue's fix, when there is one, instead of the IP lookup
+            const coords = Location.rounded(2);
+            if (coords) {
+                loc = coords;
+                fetchCityFromCoords(coords);
+            }
         } else if ((!loc || timer.elapsed() > 900) && !ipApiRequestPending && Date.now() >= ipApiBlockedUntil) {
             ipApiRequestPending = true;
 
@@ -58,7 +65,8 @@ Singleton {
 
                 // Protect against stale responses overwriting the manually-set location,
                 // in case the config was updated while this request was in-flight.
-                if (GlobalConfig.services.weatherLocation)
+                // NIRI-PORT(F20): nor a fix GeoClue gave meanwhile
+                if (GlobalConfig.services.weatherLocation || Location.strict || Location.rounded(2))
                     return;
 
                 let response;
@@ -333,6 +341,25 @@ Singleton {
         const coords = pendingCoords;
         pendingCoords = "";
         fetchCityFromCoords(coords);
+    }
+
+    // NIRI-PORT(F20): follow GeoClue's fixes; back to the IP lookup when it is switched off or fails
+    Connections {
+        function onCoordsChanged(): void {
+            root.reload();
+        }
+
+        function onPendingChanged(): void {
+            root.reload();
+        }
+
+        function onUseGeoclueChanged(): void {
+            if (!Location.useGeoclue && !GlobalConfig.services.weatherLocation)
+                root.loc = "";
+            root.reload();
+        }
+
+        target: Location
     }
 
     Connections {

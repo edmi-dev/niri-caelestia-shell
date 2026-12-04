@@ -31,6 +31,14 @@ over `$NIRI_SOCKET` (module `Caelestia.Niri`, facade `services/Compositor.qml`).
 - **Game mode** writes `~/.config/niri/caelestia-gamemode.kdl` and reloads the niri config.
 - **Settings.** With home-manager, `programs.caelestia.settingsMode = "seed"` keeps `shell.json` writable from the
   shell's settings UI (`"managed"`, the default, makes it a read-only symlink).
+- **Location (fork).** `services.locationProvider` (`Auto`, `GeoClue`, `Ip`) and `services.locationInterval`
+  (minutes) pick where the weather's location comes from when `services.weatherLocation` is empty. GeoClue2 must
+  allow the desktop id `caelestia-shell`; on NixOS:
+  `services.geoclue2 = { enable = true; appConfig."caelestia-shell" = { isAllowed = true; isSystem = true; }; };`
+- **Map wallpaper (fork).** `background.mapWallpaper` (`enabled`, `place`, `zoom`, `turn`, `hour`, `ink`, `paper`,
+  `accent`, `server`) shows an isometric map drawn by a `mangamapd` map server in place of the wallpaper. The
+  server's address and token are read from `~/.config/manga-isomap/server.env` (`SERVER=`, `TOKEN=`). Settings:
+  Wallpaper & style → Map wallpaper; IPC target `mapWallpaper` (`refresh`, `toggle`, `status`).
 - **Not available on niri:** special workspaces, window pinning, live window previews, tags (use
   `bar.workspaces.ignoredWindows`: exact or `^...$` regex on `app_id`/title), cursor-position window snapping,
   runtime compositor options. The area picker snaps to floating windows only; fullscreen is detected by window size.
