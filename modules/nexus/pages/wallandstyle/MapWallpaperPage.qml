@@ -16,6 +16,14 @@ PageBase {
     id: root
 
     readonly property var cfg: GlobalConfig.background.mapWallpaper
+    readonly property var anim: cfg.animation
+
+    // What an effect does; when it is on the map right now, or why it is not, that is said first
+    function now(shown: bool, what: string, why: string): string {
+        if (shown)
+            return Tr.tr("On the map now · %1").arg(what);
+        return why ? Tr.tr("%1 · %2").arg(what).arg(why) : what;
+    }
 
     // As the phone's page names them: the closest map is ×2
     readonly property list<MenuItem> zoomItems: [
@@ -160,6 +168,129 @@ PageBase {
             to: 23
             stepSize: 1
             onMoved: v => root.cfg.hour = v
+        }
+
+        // NIRI-PORT(F22): what the shell draws under and over the map, and when it stands still
+        SectionHeader {
+            text: Tr.tr("Animation")
+        }
+
+        ToggleRow {
+            first: true
+            text: Tr.tr("Animate the map")
+            subtext: {
+                if (!root.anim.enabled)
+                    return Tr.tr("The sea is a flat fill, nothing is drawn over the map");
+                if (MapWallpaper.paused)
+                    // TRANSLATORS: %1 = name of a power profile
+                    return Tr.tr("Standing still: power profile “%1”").arg(PowerSwitch.currentProfile?.label || PowerSwitch.current);
+                if (MapWallpaper.fps > 0)
+                    // TRANSLATORS: %1 = number of frames a second
+                    return Tr.tr("Moving now, %1 frames a second").arg(MapWallpaper.fps);
+                return Tr.tr("Nothing to move in this weather");
+            }
+            checked: root.anim.enabled
+            onToggled: root.anim.enabled = checked
+        }
+
+        ToggleRow {
+            enabled: root.anim.enabled
+            text: Tr.tr("Sea")
+            subtext: root.now(MapWallpaper.seaFx, Tr.tr("Swells, surf, whitecaps in a wind, rings in the rain"), MapWallpaper.sea ? "" : Tr.tr("no sea in this picture"))
+            checked: root.anim.sea
+            onToggled: root.anim.sea = checked
+        }
+
+        ToggleRow {
+            enabled: root.anim.enabled
+            text: Tr.tr("Clouds")
+            subtext: root.now(MapWallpaper.fxClouds > 0, Tr.tr("Drifting with the wind, more of them under an overcast sky"), "")
+            checked: root.anim.clouds
+            onToggled: root.anim.clouds = checked
+        }
+
+        ToggleRow {
+            enabled: root.anim.enabled
+            text: Tr.tr("Fog")
+            subtext: root.now(MapWallpaper.fxFog, Tr.tr("Pale bands sliding across the map"), "")
+            checked: root.anim.fog
+            onToggled: root.anim.fog = checked
+        }
+
+        ToggleRow {
+            enabled: root.anim.enabled
+            text: Tr.tr("Rain")
+            subtext: root.now(MapWallpaper.fxRain > 0, Tr.tr("Slanted streaks, from a drizzle to a downpour"), "")
+            checked: root.anim.rain
+            onToggled: root.anim.rain = checked
+        }
+
+        ToggleRow {
+            enabled: root.anim.enabled
+            text: Tr.tr("Snow")
+            subtext: root.now(MapWallpaper.fxSnow > 0, Tr.tr("Flakes swaying down"), "")
+            checked: root.anim.snow
+            onToggled: root.anim.snow = checked
+        }
+
+        ToggleRow {
+            enabled: root.anim.enabled
+            text: Tr.tr("Gusts")
+            subtext: root.now(MapWallpaper.fxGusts > 0, Tr.tr("Speed lines in a wind of 35 km/h and more"), "")
+            checked: root.anim.wind
+            onToggled: root.anim.wind = checked
+        }
+
+        ToggleRow {
+            enabled: root.anim.enabled
+            text: Tr.tr("Thunder")
+            subtext: root.now(MapWallpaper.fxThunder, Tr.tr("Flashes and a bolt now and then in a thunderstorm"), "")
+            checked: root.anim.thunder
+            onToggled: root.anim.thunder = checked
+        }
+
+        StepperRow {
+            last: PowerSwitch.profiles.length === 0
+            label: Tr.tr("Frame rate limit")
+            subtext: Tr.tr("Frames a second at most; the weather asks for 4 to 14")
+            value: root.anim.fps
+            from: 1
+            to: 30
+            stepSize: 1
+            onMoved: v => root.anim.fps = v
+        }
+
+        SelectRow {
+            visible: PowerSwitch.profiles.length > 0
+            last: true
+            label: Tr.tr("Stand still to save power")
+            subtext: Tr.tr("In this power profile and thriftier ones nothing moves")
+            menuOnTop: true
+            menuItems: [neverPause, ...pauseItems.instances]
+            active: menuItems.find(i => i.value === root.anim.pauseProfile) ?? neverPause
+            onSelected: item => root.anim.pauseProfile = item.value
+
+            MenuItem {
+                id: neverPause
+
+                text: Tr.trCtx("Never", "pause the map animation")
+                icon: "all_inclusive"
+                value: ""
+            }
+
+            Variants {
+                id: pauseItems
+
+                model: PowerSwitch.profiles
+
+                MenuItem {
+                    required property var modelData
+
+                    text: modelData.label || modelData.name
+                    icon: modelData.icon
+                    value: modelData.name
+                }
+            }
         }
 
         // Saved places

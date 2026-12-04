@@ -46,6 +46,25 @@ class BackgroundVisualiser : public settings::ObjectNode {
     CONFIG_PROPERTY(qreal, spacing, 1)
 };
 
+// NIRI-PORT(F22): what the shell itself draws under and over the map wallpaper, by the weather
+class MapAnimation : public settings::ObjectNode {
+    CONFIG_NODE(MapAnimation, settings::ObjectNode)
+
+    // Off: the sea is a flat fill and nothing is drawn over the map
+    CONFIG_PROPERTY(bool, enabled, true)
+    CONFIG_PROPERTY(bool, sea, true)
+    CONFIG_PROPERTY(bool, clouds, true)
+    CONFIG_PROPERTY(bool, fog, true)
+    CONFIG_PROPERTY(bool, rain, true)
+    CONFIG_PROPERTY(bool, snow, true)
+    CONFIG_PROPERTY(bool, wind, true)
+    CONFIG_PROPERTY(bool, thunder, true)
+    // Frames a second at most; the weather asks for 4 to 14
+    CONFIG_PROPERTY(int, fps, 14)
+    // The power-switch profile at and below which everything stands still; empty: never
+    CONFIG_PROPERTY(QString, pauseProfile, u"powersave"_s)
+};
+
 // NIRI-PORT(F21): the map server's isometric map (amo-launcher-pixel, mangamapd) as the wallpaper
 class MapWallpaper : public settings::ObjectNode {
     CONFIG_NODE(MapWallpaper, settings::ObjectNode)
@@ -65,6 +84,7 @@ class MapWallpaper : public settings::ObjectNode {
     CONFIG_PROPERTY(QString, ink, {})
     CONFIG_PROPERTY(QString, paper, {})
     CONFIG_PROPERTY(QString, accent, {})
+    CONFIG_SUBOBJECT(MapAnimation, animation)
 };
 
 class BackgroundConfig : public settings::ObjectNode {

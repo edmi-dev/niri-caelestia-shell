@@ -171,6 +171,13 @@ WlSessionLockSurface {
             blurMultiplier: 1
         }
 
+        // NIRI-PORT(F22): the map wallpaper has its sea cut out; the water's colour stands in for it here
+        Rectangle {
+            anchors.fill: parent
+            visible: MapWallpaper.active && Wallpapers.current === MapWallpaper.path
+            color: MapWallpaper.skyPaper
+        }
+
         Loader {
             anchors.fill: parent
             // NIRI-PORT(U41): screencopy of a locking output on niri stalls the lock surface (UNVERIFIED), use the wallpaper

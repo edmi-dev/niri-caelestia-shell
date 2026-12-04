@@ -35,6 +35,97 @@ Singleton {
     // The places saved on the server, shared with the phone: [{n, la, lo, anchor, r}]
     property list<var> places
 
+    // NIRI-PORT(F22): what the shell draws under and over the picture. The server says what goes with a picture
+    // (`/wallpaper?…&info=1`, kept next to it as .json): whether the sea is cut out of it and where the shore runs
+    // (sixteen stretches, "ax ay bx by" as fractions), whether ink and paper changed places for the night, and
+    // whether the picture is dark. A server too old to say leaves the sea a flat fill.
+    readonly property var anim: cfg.animation
+    property size pictureSize: Qt.size(1920, 1080)
+    property string shownQuery
+    property string infoAsked
+    property bool sea
+    property list<real> coast
+    property bool swap
+    property bool dark
+    readonly property color inkColour: `#${hex(cfg.ink, Colours.palette.m3onSurface)}`
+    readonly property color paperColour: `#${hex(cfg.paper, Colours.palette.m3surface)}`
+    // The picture's own two colours, and the same two by tone
+    readonly property color skyInk: swap ? paperColour : inkColour
+    readonly property color skyPaper: swap ? inkColour : paperColour
+    readonly property color skyLight: dark ? skyInk : skyPaper
+    readonly property color skyDark: dark ? skyPaper : skyInk
+
+    // The weather, by Open-Meteo's WMO code, as the phone's page reads it
+    readonly property int weatherCode: Weather.cc?.weatherCode ?? -1
+    // km/h, and where it blows to, degrees
+    readonly property real wind: Weather.cc?.windSpeed ?? 0
+    readonly property real windTo: (Weather.cc?.windDir ?? 0) + 180
+    // 1 drizzle, 2 a light shower, 3 light rain, 4 moderate, 5 heavy, 6 a downpour or a thunderstorm
+    readonly property int rainLevel: ({
+            51: 1,
+            53: 1,
+            55: 1,
+            56: 1,
+            57: 1,
+            80: 2,
+            61: 3,
+            66: 3,
+            63: 4,
+            81: 4,
+            65: 5,
+            67: 5,
+            82: 6,
+            95: 6,
+            96: 6,
+            99: 6
+        })[weatherCode] ?? 0
+    // 1 light, 2 heavy
+    readonly property int snowLevel: [71, 77, 85].includes(weatherCode) ? 1 : [73, 75, 86].includes(weatherCode) ? 2 : 0
+    readonly property bool pouring: [63, 65, 67, 81, 82, 95, 96, 99].includes(weatherCode)
+    readonly property bool thundering: [95, 96, 99].includes(weatherCode)
+    readonly property bool foggy: weatherCode === 45 || weatherCode === 48
+    // How much of the sky: none when clear, some when partly cloudy, most of it otherwise
+    readonly property real cloudCover: weatherCode <= 0 ? 0 : weatherCode <= 2 ? 0.15 : 0.8
+    // Speed lines only in a wind that bends trees
+    readonly property bool windy: wind >= 35
+    // How fast clouds and fog cross the map: all but still in a light air, fast in a gale
+    readonly property real driftSpeed: wind < 2 ? 0 : Math.min(24, 14 * Math.pow(wind / 40, 1.7))
+    readonly property int seed: Math.floor(Date.now() / 21600000) % 89
+
+    // Standing still to save power: the power-switch profile is the one set in `pauseProfile` or a thriftier one
+    readonly property bool paused: {
+        const names = PowerSwitch.profiles.map(p => p.name);
+        const limit = names.indexOf(anim.pauseProfile);
+        const now = names.indexOf(PowerSwitch.current);
+        return limit >= 0 && now >= 0 && now <= limit;
+    }
+    readonly property bool moving: anim.enabled && !paused
+    // What is drawn. Paused, the sea, the clouds and the fog stand; what only makes sense moving is not drawn.
+    readonly property bool seaFx: anim.enabled && anim.sea && sea
+    readonly property real fxClouds: anim.enabled && anim.clouds ? cloudCover : 0
+    readonly property bool fxFog: anim.enabled && anim.fog && foggy
+    readonly property int fxRain: moving && anim.rain ? rainLevel : 0
+    readonly property int fxSnow: moving && anim.snow ? snowLevel : 0
+    readonly property int fxGusts: moving && anim.wind && windy ? (wind >= 50 ? 5 : 3) : 0
+    readonly property bool fxThunder: moving && anim.thunder && thundering
+    readonly property bool skyVisible: fxClouds > 0 || fxFog || fxRain > 0 || fxSnow > 0 || fxGusts > 0 || fxThunder
+    // Frames a second, only while something moves: rain and thunder on threes like a cheap anime, light rain,
+    // snow and the sea slower, clouds slower still; none under a clear, calm sky away from the sea
+    readonly property int fps: {
+        if (!active || !moving)
+            return 0;
+        let wanted = 0;
+        if (fxThunder || fxGusts > 0 || fxRain >= 3)
+            wanted = 14;
+        else if (fxRain > 0 || fxSnow > 0 || seaFx)
+            wanted = 10;
+        else if ((fxClouds > 0 || fxFog) && driftSpeed > 0)
+            wanted = driftSpeed < 1.5 ? 4 : 8;
+        return Math.min(wanted, Math.max(1, anim.fps));
+    }
+    // Seconds, for everything that moves; starts over every six hours to stay exact
+    property real time
+
     property int hourNow: new Date().getHours()
     // Changes every `services.locationInterval` minutes: the phone moves without the request changing
     property int bucket
@@ -122,7 +213,7 @@ Singleton {
 
         if (client.exists(file)) {
             generation++;
-            path = file;
+            show(file, query, pixels);
             status = "";
             error = "";
             return;
@@ -130,23 +221,58 @@ Singleton {
 
         tries = 0;
         status = "loading";
-        download(`${server}/wallpaper?${query}`, file, ++generation);
+        download(query, pixels, file, ++generation);
     }
 
-    function download(url: string, file: string, gen: int): void {
-        client.download(url, file, (code, text) => {
+    // NIRI-PORT(F22): the picture, and what the layers under and over it need to know of it
+    function show(file: string, shown: string, dims: size): void {
+        shownQuery = shown;
+        pictureSize = dims;
+        path = file;
+    }
+
+    function applyInfo(text: string): void {
+        let info = null;
+        try {
+            info = JSON.parse(text);
+        } catch (e) {}
+
+        const known = info !== null && typeof info === "object" && typeof info.sea === "boolean";
+        sea = known && info.sea && Array.isArray(info.coast) && info.coast.length >= 64;
+        coast = sea ? info.coast : [];
+        swap = known && info.swap === true;
+        // Unknown: by the two colours asked for
+        dark = known ? info.dark === true : paperColour.hslLightness < inkColour.hslLightness;
+    }
+
+    function fetchInfo(): void {
+        const file = path;
+        if (!configured || !shownQuery || !file || infoAsked === file)
+            return;
+
+        infoAsked = file;
+        client.request("GET", `${server}/wallpaper?${shownQuery}&info=1`, "", (code, text) => {
+            if (code !== 200 || file !== root.path || text.charAt(0) !== "{")
+                return;
+            root.applyInfo(text);
+            infoView.setText(text);
+        });
+    }
+
+    function download(shown: string, dims: size, file: string, gen: int): void {
+        client.download(`${server}/wallpaper?${shown}`, file, (code, text) => {
             if (gen !== root.generation)
                 return;
 
             if (code === 200) {
-                root.path = file;
+                root.show(file, shown, dims);
                 root.status = "";
                 root.error = "";
                 client.prune(root.dir, 48);
             } else if (code === 202 && root.tries++ < 5) {
                 // Still drawing: the request waited two and a half minutes, the next one finds it done
                 root.status = "drawing";
-                root.download(url, file, gen);
+                root.download(shown, dims, file, gen);
             } else {
                 root.status = "error";
                 root.error = root.describe(code, text);
@@ -298,6 +424,26 @@ Singleton {
             root.hourNow = new Date().getHours();
             root.bucket = Math.floor(Date.now() / (Math.max(1, GlobalConfig.services.locationInterval) * 60000));
         }
+    }
+
+    // NIRI-PORT(F22): what the server said of the picture shown, kept next to it; asked for when it is not there
+    FileView {
+        id: infoView
+
+        path: root.path ? `${root.path.slice(0, -4)}.json` : ""
+        printErrors: false
+        onLoaded: root.applyInfo(text())
+        onLoadFailed: {
+            root.applyInfo("");
+            root.fetchInfo();
+        }
+    }
+
+    Timer {
+        interval: 1000 / Math.max(1, root.fps)
+        running: root.fps > 0
+        repeat: true
+        onTriggered: root.time = (Date.now() % 21600000) / 1000
     }
 
     FileView {

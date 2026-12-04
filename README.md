@@ -39,6 +39,9 @@ over `$NIRI_SOCKET` (module `Caelestia.Niri`, facade `services/Compositor.qml`).
   `accent`, `server`) shows an isometric map drawn by a `mangamapd` map server in place of the wallpaper. The
   server's address and token are read from `~/.config/manga-isomap/server.env` (`SERVER=`, `TOKEN=`). Settings:
   Wallpaper & style → Map wallpaper; IPC target `mapWallpaper` (`refresh`, `toggle`, `status`).
+  The shell animates it by the weather: the sea under the picture, clouds, fog, rain, snow, gusts and thunder over it
+  (`background.mapWallpaper.animation`: `enabled`, `sea`, `clouds`, `fog`, `rain`, `snow`, `wind`, `thunder`, `fps`,
+  and `pauseProfile`, the power-switch profile at and below which it all stands still).
 - **Not available on niri:** special workspaces, window pinning, live window previews, tags (use
   `bar.workspaces.ignoredWindows`: exact or `^...$` regex on `app_id`/title), cursor-position window snapping,
   runtime compositor options. The area picker snaps to floating windows only; fullscreen is detected by window size.

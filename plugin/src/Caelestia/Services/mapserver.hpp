@@ -27,7 +27,7 @@ public:
     Q_INVOKABLE void request(const QString& method, const QUrl& url, const QString& body, const QJSValue& callback);
 
     [[nodiscard]] Q_INVOKABLE static bool exists(const QString& path);
-    // Keeps the newest `keep` *.png files of a directory
+    // Keeps the newest `keep` *.png files of a directory, each with the .json of its name
     Q_INVOKABLE static void prune(const QString& dir, int keep);
 
 signals:

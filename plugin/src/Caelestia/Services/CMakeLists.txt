@@ -36,3 +36,13 @@ qml_module(caelestia-services
         Caelestia
         Caelestia.Config
 )
+
+# NIRI-PORT(F22): what the shell draws under and over the map wallpaper (services/MapWallpaper.qml)
+qt_add_shaders(caelestia-services "map_shaders"
+    OPTIMIZED NOHLSL NOMSL
+    GLSL "300es,330"
+    PREFIX "/"
+    FILES
+        shaders/mapsea.frag
+        shaders/mapsky.frag
+)

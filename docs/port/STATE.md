@@ -6,6 +6,9 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
 как `caelestia.service`, QML в пакете = HEAD niri-v2 (кроме сборочных подстановок).
 
 ## In progress
+- F22 (анимация обоев-карты: море под картинкой, облака/туман/дождь/снег/порывы/гроза над ней, `background.mapWallpaper.animation`,
+  пауза по профилю power-switch; просьба 2026-12-05) — сделано, ждём живой проверки (VERIFY.md → F22). Для моря нужен
+  обновлённый `mangamapd` (`/wallpaper?info=1`, правка в amo-launcher-pixel не закоммичена агентом).
 - F20 (GeoClue2: `services.locationProvider`/`locationInterval`, погода по точке; просьба 2026-12-05) — сделано, ждём живой
   проверки (VERIFY.md → F20). nixos-config (не закоммичено агентом): `hosts/kurva-lenovo/default.nix` — `services.geoclue2`
   + `appConfig."caelestia-shell"`; `caelestia-niri-v2/default.nix` — seed `locationProvider`/`locationInterval`.

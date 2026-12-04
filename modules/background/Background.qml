@@ -39,6 +39,13 @@ Variants {
 
             anchors.fill: parent
 
+            // NIRI-PORT(F22): the map wallpaper's sea goes under its picture
+            Loader {
+                anchors.fill: parent
+                active: wallpaper.active && MapWallpaper.active && Wallpapers.current === MapWallpaper.path
+                sourceComponent: MapSea {}
+            }
+
             Loader {
                 id: wallpaper
 
@@ -48,6 +55,13 @@ Variants {
                 active: Config.background.wallpaperEnabled
 
                 sourceComponent: Wallpaper {}
+            }
+
+            // NIRI-PORT(F22): and its weather over it
+            Loader {
+                anchors.fill: parent
+                active: wallpaper.active && MapWallpaper.active && MapWallpaper.skyVisible && Wallpapers.current === MapWallpaper.path
+                sourceComponent: MapSky {}
             }
 
             Visualiser {

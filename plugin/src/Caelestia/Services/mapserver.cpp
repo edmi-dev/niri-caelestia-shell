@@ -89,8 +89,12 @@ bool MapServer::exists(const QString& path) {
 
 void MapServer::prune(const QString& dir, int keep) {
     const auto files = QDir(dir).entryInfoList({ u"*.png"_s }, QDir::Files, QDir::Time);
-    for (qsizetype i = qMax(0, keep); i < files.size(); ++i)
-        QFile::remove(files.at(i).absoluteFilePath());
+    for (qsizetype i = qMax(0, keep); i < files.size(); ++i) {
+        const auto path = files.at(i).absoluteFilePath();
+        QFile::remove(path);
+        // What was saved with the picture (NIRI-PORT(F22): the shore and the colours' turn)
+        QFile::remove(path.chopped(4) + u".json"_s);
+    }
 }
 
 } // namespace caelestia::services
