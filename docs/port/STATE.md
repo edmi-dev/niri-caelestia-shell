@@ -55,6 +55,10 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
 (пути: `readlink -f $(command -v qmllint)`, `command -v qs` внутри `nix develop`). Каталог `build/` в репо — под старым путём, не использовать.
 Ограничение L0: qmllint не разрешает `qs.*` (нужна VFS quickshell) — для потребителей проверять только синтаксис.
 В маркерах не упоминать `hyprctl`, `Hypr.`, `Hyprland<Type>` — их ловит check-boundary.
+Рецепт дымового прогона без сессии (2026-12-05): `nix shell nixpkgs#sway`, `WLR_BACKENDS=headless WLR_RENDERER=pixman sway`,
+затем `WAYLAND_DISPLAY=wayland-1 QT_QUICK_BACKEND=software result/bin/caelestia-shell` (свои `HOME`/`XDG_RUNTIME_DIR`) — шелл
+грузится, ошибки QML видны в выводе. Отдельные страницы: копия `result/share/caelestia-shell` + свой `smoke.qml`, запуск `qs -p`
+с окружением из обёртки (`strings result/bin/caelestia-shell | grep -A8 makeCWrapper`).
 
 ## Журнал сервиса (2026-10-17) — классификация
 - upstream/окружение, не чинить: `~/.face` нет; PowerProfiles не активируется (нет power-profiles-daemon, стоит tlp);
