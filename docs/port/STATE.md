@@ -12,6 +12,8 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
   Чтобы погода шла по GeoClue, `weatherLocation` в shell.json должен быть пуст (UI: Weather location → Auto).
 - F21 (обои-карта с mangamapd, `background.mapWallpaper`, общие точки; просьба 2026-12-05) — сделано, ждём живой проверки
   (VERIFY.md → F21). Человеку: на ноутбуке нужен `~/.config/manga-isomap/server.env` с `SERVER`/`TOKEN`.
+  Затирание точек исправлено (2026-12-05): amo-launcher-pixel — `POST /places/set`, `/places/del`, скрипты телефона; правки там
+  не закоммичены агентом, серверу на desktop и телефону нужно обновление.
 - Ползунок яркости не двигается от клавиш (2026-10-25): в `hosts/kurva-lenovo/config/niri.kdl:433-434` клавиши зовут
   `brightnessctl` напрямую, шелл читает яркость только при старте → не знает об изменении. Человеку дан дифф:
   раскомментировать строки 35-36 в `modules/laptop/caelestia-niri-v2/caelestia.kdl` (IPC `brightness increase/decrease`).

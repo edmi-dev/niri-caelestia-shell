@@ -173,15 +173,51 @@ Singleton {
         });
     }
 
-    function putPlaces(list: list<var>): void {
+    // The list is shared with the phone, so a change goes up as one place, set or forgotten, and the server
+    // answers with the list as it is now. Sending the whole list would drop what the phone saved meanwhile;
+    // that is only done for a server too old to take one place (404/405), from a list read just before.
+    function change(path: string, body: string, edit: var): void {
         if (!configured)
             return;
 
-        client.request("PUT", `${server}/places`, JSON.stringify(list), (code, text) => {
-            if (code === 200)
-                root.places = list;
-            else
-                console.warn(lc, `Unable to save the places: ${root.describe(code, text)}`);
+        client.request("POST", `${server}${path}`, body, (code, text) => {
+            if (code === 200) {
+                try {
+                    root.places = JSON.parse(text);
+                } catch (e) {
+                    root.loadPlaces();
+                }
+            } else if (code === 404 || code === 405) {
+                root.replacePlaces(edit);
+            } else {
+                console.warn(lc, `Unable to save the place: ${root.describe(code, text)}`);
+            }
+        });
+    }
+
+    function replacePlaces(edit: var): void {
+        client.request("GET", `${server}/places`, "", (code, text) => {
+            let list;
+            try {
+                list = edit(code === 200 ? JSON.parse(text) : root.places);
+            } catch (e) {
+                console.warn(lc, `Unable to save the places: ${e}`);
+                return;
+            }
+
+            client.request("PUT", `${server}/places`, JSON.stringify(list), (putCode, putText) => {
+                if (putCode === 200)
+                    root.places = list;
+                else
+                    console.warn(lc, `Unable to save the places: ${root.describe(putCode, putText)}`);
+            });
+        });
+    }
+
+    function setPlace(place: var): void {
+        change("/places/set", JSON.stringify(place), list => {
+            const at = list.findIndex(p => p.n === place.n);
+            return at === -1 ? [...list, place] : list.map((p, i) => i === at ? place : p);
         });
     }
 
@@ -196,30 +232,30 @@ Singleton {
         if (!Number.isFinite(la) || !Number.isFinite(lo))
             return false;
 
-        putPlaces([...places.filter(p => p.n !== name), {
-                n: name,
-                la: la,
-                lo: lo
-            }]);
+        setPlace({
+            n: name,
+            la: la,
+            lo: lo
+        });
         return true;
     }
 
     function removePlace(name: string): void {
-        putPlaces(places.filter(p => p.n !== name));
+        change(`/places/del?n=${encodeURIComponent(name)}`, "", list => list.filter(p => p.n !== name));
     }
 
     // An anchor holds the phone's map on itself within a couple of kilometres
     function setAnchor(name: string, on: bool): void {
-        putPlaces(places.map(p => {
-            if (p.n !== name)
-                return p;
-            const copy = Object.assign({}, p);
-            if (on)
-                copy.anchor = true;
-            else
-                delete copy.anchor;
-            return copy;
-        }));
+        const place = places.find(p => p.n === name);
+        if (!place)
+            return;
+
+        const copy = Object.assign({}, place);
+        if (on)
+            copy.anchor = true;
+        else
+            delete copy.anchor;
+        setPlace(copy);
     }
 
     onQueryChanged: debounce.restart()
