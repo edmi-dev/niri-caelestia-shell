@@ -86,8 +86,15 @@
 - [ ] Тёмная схема и ночь: цвета моря/облаков совпадают с картинкой (UNVERIFIED).
 - [ ] Нагрузка: `nvtop`/`powertop` при дожде и при ясной погоде; экран блокировки — на месте моря цвет воды, не чёрное.
 
+## F23 — Адрес и токен карты из настроек / agenix (2026-12-05)
+- [ ] Без адреса и токена: под выключателем «Not set up: enter the server's address below», в Wallpaper & style — «Not set up».
+- [ ] Server → Address и Token (точки вместо символов) + Enter: карта появляется; `~/.local/state/caelestia/mapwallpaper/token` — 0600, в shell.json токена нет.
+- [ ] Очистить Token + Enter — токен забыт (файл удалён).
+- [ ] agenix по README: `CAELESTIA_MAP_TOKEN_FILE=/run/agenix/mangamapd-token` — под Token file «From $CAELESTIA_MAP_TOKEN_FILE», под Token «Not used: the token file below is».
+- [ ] Token file с несуществующим путём — «Cannot be read: …»; после `nixos-rebuild switch` карта продолжает обновляться.
+
 ## F21 — Обои-карта (2026-12-05)
-- [ ] На ноутбуке есть `~/.config/manga-isomap/server.env` (`SERVER=http://10.0.0.6:8788`, `TOKEN=…`), WireGuard поднят.
+- [ ] Адрес и токен сервера заданы (см. F23), WireGuard поднят.
 - [ ] Settings → Wallpaper & style → Map wallpaper → включить: через 1–2 мин (первая отрисовка) фон — карта в цветах темы.
 - [ ] Scale ×2/×1/×0.5, Camera N/E/S/W — картинка меняется; Place: This device / Phone / сохранённая точка.
 - [ ] «Light by time of day» выкл. + Hour — освещение карты под заданный час.

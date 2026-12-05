@@ -63,8 +63,13 @@ PageBase {
     readonly property string statusText: {
         if (!cfg.enabled)
             return Tr.tr("An isometric map of a place, drawn by the map server");
-        if (!MapWallpaper.configured)
-            return Tr.tr("No server or token: see ~/.config/manga-isomap/server.env");
+        // NIRI-PORT(F23): what is missing is said here and set in the Server section below
+        if (MapWallpaper.missing === "server")
+            return Tr.tr("Not set up: enter the server's address below");
+        if (MapWallpaper.missing === "tokenFile")
+            return Tr.tr("Not set up: the token file below cannot be read");
+        if (MapWallpaper.missing === "token")
+            return Tr.tr("Not set up: enter the server's token below");
         if (MapWallpaper.status === "loading")
             return Tr.tr("Asking the server…");
         if (MapWallpaper.status === "drawing")
@@ -371,7 +376,7 @@ PageBase {
             first: MapWallpaper.places.length === 0
             last: true
             label: Tr.tr("Save where this device is")
-            subtext: MapWallpaper.configured ? Tr.tr("Shared with the phone: anchor, use for the weather, delete") : Tr.tr("Needs the map server")
+            subtext: MapWallpaper.configured ? Tr.tr("Shared with the phone: anchor, use for the weather, delete") : Tr.tr("Set the server up below first")
             placeholderText: Tr.tr("Name")
             maximumLength: 100
             onEditingFinished: v => {
@@ -387,12 +392,49 @@ PageBase {
 
         TextFieldRow {
             first: true
-            last: true
             label: Tr.tr("Address")
-            subtext: Tr.tr("Empty: SERVER from ~/.config/manga-isomap/server.env; the token is read from there")
+            subtext: MapWallpaper.envServer ? Tr.tr("Empty: the one from the map scripts' server.env") : Tr.tr("Where the map server answers")
             placeholderText: MapWallpaper.envServer || "http://10.0.0.6:8788"
             value: root.cfg.server
             onEditingFinished: v => root.cfg.server = v.trim()
+        }
+
+        // NIRI-PORT(F23): the token is typed here (kept in the state directory, not in shell.json) or read from a file
+        TextFieldRow {
+            label: Tr.tr("Token")
+            subtext: {
+                if (MapWallpaper.tokenSource === "file")
+                    return Tr.tr("Not used: the token file below is");
+                if (MapWallpaper.tokenSource === "saved")
+                    return Tr.tr("Kept on this device; clear it to forget");
+                if (MapWallpaper.tokenSource === "env")
+                    return Tr.tr("Empty: the one from the map scripts' server.env");
+                return Tr.tr("The map server's token, or name a file below");
+            }
+            errorText: Tr.tr("Unable to save the token")
+            placeholderText: Tr.tr("Not set")
+            value: MapWallpaper.savedToken
+            maximumLength: 512
+            Component.onCompleted: field.echoMode = TextInput.Password
+            onEditingFinished: v => {
+                if (v.trim() !== MapWallpaper.savedToken)
+                    field.isError = !MapWallpaper.saveToken(v);
+            }
+        }
+
+        TextFieldRow {
+            last: true
+            label: Tr.tr("Token file")
+            subtext: {
+                if (MapWallpaper.tokenFileUnread)
+                    return Tr.tr("Cannot be read: %1").arg(MapWallpaper.tokenFile);
+                if (!root.cfg.tokenFile && MapWallpaper.tokenFile)
+                    return Tr.tr("From $CAELESTIA_MAP_TOKEN_FILE");
+                return Tr.tr("A file holding only the token, such as an agenix secret");
+            }
+            placeholderText: MapWallpaper.tokenFile || "/run/agenix/mangamapd-token"
+            value: root.cfg.tokenFile
+            onEditingFinished: v => root.cfg.tokenFile = v.trim()
         }
     }
 }

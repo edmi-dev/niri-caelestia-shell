@@ -36,12 +36,34 @@ over `$NIRI_SOCKET` (module `Caelestia.Niri`, facade `services/Compositor.qml`).
   allow the desktop id `caelestia-shell`; on NixOS:
   `services.geoclue2 = { enable = true; appConfig."caelestia-shell" = { isAllowed = true; isSystem = true; }; };`
 - **Map wallpaper (fork).** `background.mapWallpaper` (`enabled`, `place`, `zoom`, `turn`, `hour`, `ink`, `paper`,
-  `accent`, `server`) shows an isometric map drawn by a `mangamapd` map server in place of the wallpaper. The
-  server's address and token are read from `~/.config/manga-isomap/server.env` (`SERVER=`, `TOKEN=`). Settings:
-  Wallpaper & style → Map wallpaper; IPC target `mapWallpaper` (`refresh`, `toggle`, `status`).
+  `accent`, `server`, `tokenFile`) shows an isometric map drawn by a `mangamapd` map server in place of the wallpaper.
+  Settings: Wallpaper & style → Map wallpaper; IPC target `mapWallpaper` (`refresh`, `toggle`, `status`).
+  The server's address and token are set on that page (Server → Address, Token); the page says what is missing. A
+  token typed there is kept in `~/.local/state/caelestia/mapwallpaper/token` (mode 600), never in `shell.json`. The
+  token can come from a file instead, see [below](#map-wallpaper-token-from-agenix). With nothing set, both are read
+  from `~/.config/manga-isomap/server.env` (`SERVER=`, `TOKEN=`), the file of the map's own scripts.
   The shell animates it by the weather: the sea under the picture, clouds, fog, rain, snow, gusts and thunder over it
   (`background.mapWallpaper.animation`: `enabled`, `sea`, `clouds`, `fog`, `rain`, `snow`, `wind`, `thunder`, `fps`,
   and `pauseProfile`, the power-switch profile at and below which it all stands still).
+- <a id="map-wallpaper-token-from-agenix"></a>**Map wallpaper token from agenix (fork).** The token is read from the
+  file named by `background.mapWallpaper.tokenFile`, or by `$CAELESTIA_MAP_TOKEN_FILE` when that is empty; the file
+  holds nothing but the token, and it wins over a token typed in the settings. With the agenix NixOS module:
+  1. Encrypt the token (on the server: `sudo cat /var/lib/mangamapd/token`): add
+     `"mangamapd-token.age".publicKeys = [ … ];` to `secrets/secrets.nix`, then `agenix -e secrets/mangamapd-token.age`.
+  2. Declare it for the host, readable by the user the shell runs as:
+     `age.secrets.mangamapd-token = { file = ../../secrets/mangamapd-token.age; owner = "<user>"; };`
+  3. Point the shell at it in home-manager. The environment variable works with any `settingsMode`:
+
+     ```nix
+     programs.caelestia.systemd.environment = [ "CAELESTIA_MAP_TOKEN_FILE=/run/agenix/mangamapd-token" ];
+     programs.caelestia.settings.background.mapWallpaper.server = "http://10.0.0.6:8788";
+     ```
+
+     (`osConfig.age.secrets.mangamapd-token.path` is the same path.) With `settingsMode = "seed"`, `settings` only
+     reach a `shell.json` that does not exist yet, so on a machine already set up enter the address, or the path as
+     Token file, in the settings instead. `settings.background.mapWallpaper.tokenFile` does the same as the variable.
+  4. Rebuild and restart `caelestia.service`. Settings → Wallpaper & style → Map wallpaper shows "Cannot be read"
+     under Token file if the secret is missing or belongs to another user.
 - **Not available on niri:** special workspaces, window pinning, live window previews, tags (use
   `bar.workspaces.ignoredWindows`: exact or `^...$` regex on `app_id`/title), cursor-position window snapping,
   runtime compositor options. The area picker snaps to floating windows only; fullscreen is detected by window size.

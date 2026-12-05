@@ -97,4 +97,16 @@ void MapServer::prune(const QString& dir, int keep) {
     }
 }
 
+bool MapServer::writeSecret(const QString& path, const QString& text) {
+    if (text.isEmpty())
+        return !QFile::exists(path) || QFile::remove(path);
+
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return file.write(text.toUtf8()) >= 0 && file.commit();
+}
+
 } // namespace caelestia::services

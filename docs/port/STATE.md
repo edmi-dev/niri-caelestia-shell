@@ -13,8 +13,10 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
   проверки (VERIFY.md → F20). nixos-config (не закоммичено агентом): `hosts/kurva-lenovo/default.nix` — `services.geoclue2`
   + `appConfig."caelestia-shell"`; `caelestia-niri-v2/default.nix` — seed `locationProvider`/`locationInterval`.
   Чтобы погода шла по GeoClue, `weatherLocation` в shell.json должен быть пуст (UI: Weather location → Auto).
+- F23 (адрес и токен карты из настроек, `tokenFile`/`$CAELESTIA_MAP_TOKEN_FILE` для agenix; просьба 2026-12-05) — сделано, ждём
+  живой проверки (VERIFY.md → F23). Человеку: секрет agenix и строка в nixos-config — по README («Map wallpaper token from agenix»).
 - F21 (обои-карта с mangamapd, `background.mapWallpaper`, общие точки; просьба 2026-12-05) — сделано, ждём живой проверки
-  (VERIFY.md → F21). Человеку: на ноутбуке нужен `~/.config/manga-isomap/server.env` с `SERVER`/`TOKEN`.
+  (VERIFY.md → F21). Адрес и токен — см. F23.
   Затирание точек исправлено (2026-12-05): amo-launcher-pixel — `POST /places/set`, `/places/del`, скрипты телефона; правки там
   не закоммичены агентом, серверу на desktop и телефону нужно обновление.
 - Ползунок яркости не двигается от клавиш (2026-10-25): в `hosts/kurva-lenovo/config/niri.kdl:433-434` клавиши зовут

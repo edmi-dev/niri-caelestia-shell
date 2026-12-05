@@ -70,8 +70,11 @@ class MapWallpaper : public settings::ObjectNode {
     CONFIG_NODE(MapWallpaper, settings::ObjectNode)
 
     CONFIG_PROPERTY(bool, enabled, false)
-    // Empty: SERVER from ~/.config/manga-isomap/server.env. The token is always read from that file.
+    // Empty: SERVER from ~/.config/manga-isomap/server.env
     CONFIG_PROPERTY(QString, server, {})
+    // NIRI-PORT(F23): a file holding nothing but the token (an agenix secret, say). The token itself is never
+    // kept here. Empty: $CAELESTIA_MAP_TOKEN_FILE, then the token typed in the settings, then TOKEN from server.env.
+    CONFIG_PROPERTY(QString, tokenFile, {})
     // Empty: where this device is; "phone": the phone's last fix; a saved place's name; or "lat,lon"
     CONFIG_PROPERTY(QString, place, {})
     // 1 (closest) to 3 (widest)

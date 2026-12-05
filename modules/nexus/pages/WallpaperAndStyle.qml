@@ -203,7 +203,8 @@ PageBase {
             last: true
             icon: "map"
             text: Tr.tr("Map wallpaper")
-            subtext: GlobalConfig.background.mapWallpaper.enabled ? Tr.trCtx("On", "map wallpaper") : Tr.trCtx("Off", "map wallpaper")
+            // NIRI-PORT(F23): says when it is on but has no server or token yet
+            subtext: !GlobalConfig.background.mapWallpaper.enabled ? Tr.trCtx("Off", "map wallpaper") : MapWallpaper.configured ? Tr.trCtx("On", "map wallpaper") : Tr.trCtx("Not set up", "map wallpaper")
             onClicked: root.nState.openSubPage(4) // Map wallpaper page
         }
     }

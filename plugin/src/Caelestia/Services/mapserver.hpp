@@ -29,6 +29,8 @@ public:
     [[nodiscard]] Q_INVOKABLE static bool exists(const QString& path);
     // Keeps the newest `keep` *.png files of a directory, each with the .json of its name
     Q_INVOKABLE static void prune(const QString& dir, int keep);
+    // NIRI-PORT(F23): keeps a secret typed in the settings in a file only its owner can read; empty text removes it
+    Q_INVOKABLE static bool writeSecret(const QString& path, const QString& text);
 
 signals:
     void tokenChanged();

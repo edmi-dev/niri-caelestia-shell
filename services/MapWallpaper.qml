@@ -3,8 +3,10 @@ pragma Singleton
 // NIRI-PORT(F21): the map server's isometric map as the wallpaper (fork-only file). The server (mangamapd from
 // amo-launcher-pixel) draws the place in the colour scheme's colours, lit for the hour; this asks for a picture
 // of the largest screen's size whenever the place, the hour, the colours or the settings change, keeps the
-// pictures in the cache and hands the current one to Wallpapers. The server's address and token come from
-// ~/.config/manga-isomap/server.env (SERVER=, TOKEN=), the file the map's own scripts use.
+// pictures in the cache and hands the current one to Wallpapers.
+// NIRI-PORT(F23): the address is `server` of the settings; the token is read from `tokenFile` (or the file
+// $CAELESTIA_MAP_TOKEN_FILE names), else it is the one typed in the settings (kept in the state directory, never in
+// shell.json). Both fall back to ~/.config/manga-isomap/server.env (SERVER=, TOKEN=), the file of the map's scripts.
 
 import QtQuick
 import Quickshell
@@ -24,7 +26,18 @@ Singleton {
     property string envServer
     property string envToken
     readonly property string server: (cfg.server.trim() || envServer).replace(/\/+$/, "")
-    readonly property bool configured: server !== "" && envToken !== ""
+    readonly property string tokenFileSetting: cfg.tokenFile.trim() || Quickshell.env("CAELESTIA_MAP_TOKEN_FILE") || ""
+    readonly property string tokenFile: tokenFileSetting ? Paths.absolutePath(tokenFileSetting) : ""
+    readonly property string savedTokenPath: `${Paths.state}/mapwallpaper/token`
+    property string fileToken
+    property string savedToken
+    readonly property string token: fileToken || savedToken || envToken
+    // Where the token in use comes from: "file", "saved", "env" or ""
+    readonly property string tokenSource: fileToken ? "file" : savedToken ? "saved" : envToken ? "env" : ""
+    readonly property bool tokenFileUnread: tokenFile !== "" && fileToken === ""
+    // What stops it from asking the server: "server", "token", "tokenFile" or ""
+    readonly property string missing: server === "" ? "server" : token !== "" ? "" : tokenFileUnread ? "tokenFile" : "token"
+    readonly property bool configured: missing === ""
 
     // The picture shown, "" until the first one has arrived
     property string path
@@ -204,7 +217,7 @@ Singleton {
         }
         if (!configured || !query) {
             status = "error";
-            error = !configured ? "no server or token" : "no place";
+            error = missing === "server" ? "no server address" : missing === "tokenFile" ? `unable to read the token file ${tokenFile}` : missing ? "no token" : "no place";
             return;
         }
 
@@ -277,9 +290,21 @@ Singleton {
                 root.status = "error";
                 root.error = root.describe(code, text);
                 console.warn(lc, `No map wallpaper: ${root.error}`);
+                // A secret manager may have put a new file in the old one's place
+                tokenFileView.reload();
                 retry.restart();
             }
         });
+    }
+
+    // The token typed in the settings; empty forgets it
+    function saveToken(text: string): bool {
+        const ok = client.writeSecret(savedTokenPath, text.trim());
+        if (ok)
+            savedToken = text.trim();
+        else
+            console.warn(lc, `Unable to save the token to ${savedTokenPath}`);
+        return ok;
     }
 
     function loadPlaces(): void {
@@ -391,13 +416,18 @@ Singleton {
     }
     onConfiguredChanged: {
         debounce.restart();
-        loadPlaces();
+        Qt.callLater(loadPlaces);
     }
+    onTokenChanged: {
+        debounce.restart();
+        Qt.callLater(loadPlaces);
+    }
+    onMissingChanged: debounce.restart()
 
     MapServer {
         id: client
 
-        token: root.envToken
+        token: root.token
     }
 
     // The colours animate and settings come in bursts: one request once they've settled
@@ -444,6 +474,28 @@ Singleton {
         running: root.fps > 0
         repeat: true
         onTriggered: root.time = (Date.now() % 21600000) / 1000
+    }
+
+    FileView {
+        id: tokenFileView
+
+        path: root.tokenFile
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.fileToken = text().trim()
+        onLoadFailed: root.fileToken = ""
+        onPathChanged: {
+            if (!path)
+                root.fileToken = "";
+        }
+    }
+
+    FileView {
+        path: root.savedTokenPath
+        printErrors: false
+        onLoaded: root.savedToken = text().trim()
+        onLoadFailed: root.savedToken = ""
     }
 
     FileView {

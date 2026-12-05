@@ -204,6 +204,14 @@
   `services/MapWallpaper.qml` + `Caelestia.Services.MapServer` (GET в файл, PUT, заголовок `Authorization: Bearer`).
   Адрес и токен — из `~/.config/manga-isomap/server.env` (`SERVER=`, `TOKEN=`), того же файла, что у скриптов карты;
   адрес можно переопределить в `background.mapWallpaper.server`. Токен в shell.json не хранится.
+- F23 (просьба человека 2026-12-05: не отсылать к файлу в `~/.config`, а настраивать из интерфейса или секретом agenix):
+  токен берётся по порядку — файл `background.mapWallpaper.tokenFile` (пусто → `$CAELESTIA_MAP_TOKEN_FILE`), токен, введённый
+  в настройках (`~/.local/state/caelestia/mapwallpaper/token`, 0600, пишет `MapServer.writeSecret`), `TOKEN` из `server.env`.
+  В shell.json по-прежнему только путь, не токен. Страница говорит, чего не хватает (адрес / токен / файл не читается).
+  Опцию в hm-модуль не добавлял: хватает `systemd.environment` и `settings`; инструкция для agenix — README, раздел niri port.
+  VERIFIED (headless, desktop): нечитаемый файл → `status` = `error unable to read the token file …`; появление файла
+  подхватывается само. UNVERIFIED: смена `/run/agenix` при `switch` (симлинк на новое поколение) — на этот случай файл
+  перечитывается после неудачного запроса; поле Token на живом экране.
 - Настройки `background.mapWallpaper`: `enabled`, `place` ("" — где устройство, `phone`, имя сохранённой точки, `lat,lon`),
   `zoom` 1–3, `turn` 0–3, `hour` (−1 — текущий час), `ink`/`paper`/`accent` (пусто — `m3onSurface`/`m3surface`/`m3primary`).
 - Карта подменяет `Wallpapers.current` и не трогает `caelestia wallpaper`: выбранные обои и цветовая схема остаются
