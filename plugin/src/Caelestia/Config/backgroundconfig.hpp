@@ -89,6 +89,10 @@ class MapWallpaper : public settings::ObjectNode {
     CONFIG_PROPERTY(QString, accent, {})
     // NIRI-PORT(F26): a mark on the map where the place is
     CONFIG_PROPERTY(bool, pin, true)
+    // NIRI-PORT(F27): the map as wide as today went (where this device and the phone have been since the
+    // morning), `zoom` being the closest it gets; and the day's trail drawn on it
+    CONFIG_PROPERTY(bool, day, false)
+    CONFIG_PROPERTY(bool, dayTrail, true)
     CONFIG_SUBOBJECT(MapAnimation, animation)
 };
 

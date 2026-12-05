@@ -57,6 +57,13 @@ Variants {
                 sourceComponent: Wallpaper {}
             }
 
+            // NIRI-PORT(F27): where the day went, under the mark
+            Loader {
+                anchors.fill: parent
+                active: wallpaper.active && MapWallpaper.active && MapWallpaper.dayMode && MapWallpaper.trail.length > 0 && GlobalConfig.background.mapWallpaper.dayTrail && Wallpapers.current === MapWallpaper.path
+                sourceComponent: MapTrail {}
+            }
+
             // NIRI-PORT(F26): the mark of the place, over the picture and under its weather
             Loader {
                 anchors.fill: parent

@@ -7,6 +7,9 @@ pragma Singleton
 // NIRI-PORT(F23): the address is `server` of the settings; the token is read from `tokenFile` (or the file
 // $CAELESTIA_MAP_TOKEN_FILE names), else it is the one typed in the settings (kept in the state directory, never in
 // shell.json). Both fall back to ~/.config/manga-isomap/server.env (SERVER=, TOKEN=), the file of the map's scripts.
+// NIRI-PORT(F27): with `day` the map is as wide as today went. The server keeps the day's fixes of the phone's
+// tracker, and of this device (told where it is with each question), and says which map shows them all (`/day`);
+// that map is asked for as any other, and what goes with it says where the day's trail runs in it.
 
 import QtQuick
 import Quickshell
@@ -62,6 +65,19 @@ Singleton {
     property bool dark
     property bool hasPin
     property point pin: Qt.point(0.5, 0.5)
+    // NIRI-PORT(F27): the day's trails in the picture, a line of [x, y] fractions for each device that moved
+    property list<var> trail
+    // The server has no /day: too old for the mode
+    property bool dayUnsupported
+    // The map the day is shown on, 1 (closest) to 7, and how far apart the day's ends are; 0 when not known
+    property int dayZoom
+    property real dayKm
+    // The day is this device's and the phone's, so the mode is for a map of where one of them is
+    readonly property bool dayWanted: enabled && cfg.day && (placeName === "" || followsPhone)
+    readonly property bool dayMode: dayWanted && !dayUnsupported
+    // This device's name on the server: its day is kept under it
+    readonly property string ownName: SysInfo.hostname.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32)
+    readonly property string dayDevices: followsPhone || !ownName || ownName === "phone" ? "phone" : `phone,${ownName}`
     readonly property color inkColour: `#${hex(cfg.ink, Colours.palette.m3onSurface)}`
     readonly property color paperColour: `#${hex(cfg.paper, Colours.palette.m3surface)}`
     // The picture's own two colours, and the same two by tone
@@ -179,13 +195,17 @@ Singleton {
     readonly property string query: {
         if (!enabled || !where)
             return "";
+        return queryFor(Math.max(1, Math.min(3, cfg.zoom)), where);
+    }
+
+    // The request for the map of that size around a place ("lat=…&lon=…" or "at=…"), in the look set
+    function queryFor(zoom: int, place: string): string {
         const hour = cfg.hour >= 0 && cfg.hour <= 23 ? cfg.hour : hourNow;
-        const zoom = Math.max(1, Math.min(3, cfg.zoom));
         const turn = Math.max(0, Math.min(3, cfg.turn));
         const ink = hex(cfg.ink, Colours.palette.m3onSurface);
         const paper = hex(cfg.paper, Colours.palette.m3surface);
         const accent = hex(cfg.accent, Colours.palette.m3primary);
-        return `w=${pixels.width}&h=${pixels.height}&zoom=${zoom}&turn=${turn}&hour=${hour}&ink=${ink}&paper=${paper}&accent=${accent}&${where}`;
+        return `w=${pixels.width}&h=${pixels.height}&zoom=${zoom}&turn=${turn}&hour=${hour}&ink=${ink}&paper=${paper}&accent=${accent}&${place}`;
     }
 
     function toQuery(coords: string): string {
@@ -223,12 +243,21 @@ Singleton {
             return;
         }
 
-        const key = followsPhone ? `${query}&_t=${bucket}` : query;
+        if (dayMode) {
+            askDay();
+            return;
+        }
+
+        obtain(query, followsPhone ? `${query}&_t=${bucket}` : query);
+    }
+
+    // Shows the picture a request gives: the one kept under the key, else the server's
+    function obtain(shown: string, key: string): void {
         const file = `${dir}/${Qt.md5(key)}.png`;
 
         if (client.exists(file)) {
             generation++;
-            show(file, query, pixels);
+            show(file, shown, pixels);
             status = "";
             error = "";
             return;
@@ -236,7 +265,59 @@ Singleton {
 
         tries = 0;
         status = "loading";
-        download(query, pixels, file, ++generation);
+        download(shown, pixels, file, ++generation);
+    }
+
+    // NIRI-PORT(F27): asks which map shows the day, then for that map. This device's place goes along and is kept
+    // as a point of its own day, unless the map is of where the phone is.
+    function askDay(): void {
+        const gen = ++generation;
+        const zoom = Math.max(1, Math.min(3, cfg.zoom));
+        const turn = Math.max(0, Math.min(3, cfg.turn));
+        let url = `${server}/day?w=${pixels.width}&h=${pixels.height}&turn=${turn}&zoom=${zoom}&dev=phone`;
+        if (!followsPhone) {
+            url += `&${here}`;
+            // A place of one's own is exact; GeoClue says how sure it is
+            if (!Location.place && Location.rounded(3))
+                url += `&acc=${Math.round(Location.accuracy)}`;
+            if (dayDevices !== "phone")
+                url += `&as=${ownName}`;
+        }
+        if (!path)
+            status = "loading";
+
+        client.request("GET", url, "", (code, text) => {
+            if (gen !== root.generation)
+                return;
+
+            if (code === 404 || code === 405) {
+                console.warn(lc, "The map server has no /day: the map stays at its own scale");
+                root.dayUnsupported = true;
+                root.refresh();
+                return;
+            }
+
+            let day = null;
+            try {
+                day = JSON.parse(text);
+            } catch (e) {}
+            if (code !== 200 || !day || !Number.isFinite(day.lat) || !Number.isFinite(day.lon) || !(day.zoom >= 1)) {
+                root.status = "error";
+                root.error = root.describe(code, text);
+                console.warn(lc, `No map of the day: ${root.error}`);
+                tokenFileView.reload();
+                retry.restart();
+                return;
+            }
+
+            root.dayZoom = day.zoom;
+            root.dayKm = day.km ?? 0;
+            const shown = root.queryFor(day.zoom, `lat=${day.lat.toFixed(4)}&lon=${day.lon.toFixed(4)}`);
+            root.obtain(shown, shown);
+            // The trail grows on a map that stays: what goes with the picture is asked for anew
+            if (root.shownQuery === shown)
+                root.fetchInfo(true);
+        });
     }
 
     // NIRI-PORT(F22): the picture, and what the layers under and over it need to know of it
@@ -263,17 +344,26 @@ Singleton {
         const at = known && Array.isArray(info.pin) && info.pin.length === 2 ? info.pin : null;
         hasPin = at !== null && at[0] > 0 && at[0] < 1 && at[1] > 0 && at[1] < 1;
         pin = hasPin ? Qt.point(at[0], at[1]) : Qt.point(0.5, 0.5);
+        // NIRI-PORT(F27): the day's trails, when they were asked for
+        trail = known && Array.isArray(info.trail) ? info.trail.filter(l => Array.isArray(l) && l.length > 0) : [];
         if (known && !("pin" in info))
-            fetchInfo();
+            fetchInfo(false);
     }
 
-    function fetchInfo(): void {
+    function fetchInfo(again: bool): void {
         const file = path;
-        if (!configured || !shownQuery || !file || infoAsked === file)
+        if (!configured || !shownQuery || !file || (infoAsked === file && !again))
             return;
 
         infoAsked = file;
-        client.request("GET", `${server}/wallpaper?${shownQuery}&info=1`, "", (code, text) => {
+        // NIRI-PORT(F27): a map of the day is asked for by its centre: the mark is for where the device is, and
+        // the trails come along
+        let extra = "";
+        if (dayMode) {
+            const at = followsPhone ? "phone" : (Location.rounded(4) || Weather.loc).replace(/\s/g, "");
+            extra = `&trail=${dayDevices}${at ? `&mark=${encodeURIComponent(at)}` : ""}`;
+        }
+        client.request("GET", `${server}/wallpaper?${shownQuery}&info=1${extra}`, "", (code, text) => {
             if (code !== 200 || file !== root.path || text.charAt(0) !== "{")
                 return;
             root.applyInfo(text);
@@ -420,7 +510,7 @@ Singleton {
 
     onQueryChanged: debounce.restart()
     onBucketChanged: {
-        if (followsPhone)
+        if (followsPhone || dayMode)
             debounce.restart();
     }
     onConfiguredChanged: {
@@ -432,6 +522,19 @@ Singleton {
         Qt.callLater(loadPlaces);
     }
     onMissingChanged: debounce.restart()
+    onDayModeChanged: {
+        if (!dayMode) {
+            dayZoom = 0;
+            dayKm = 0;
+        }
+        debounce.restart();
+    }
+    onDayDevicesChanged: {
+        if (dayMode)
+            debounce.restart();
+    }
+    // Another server may know the way
+    onServerChanged: dayUnsupported = false
 
     MapServer {
         id: client
@@ -474,7 +577,7 @@ Singleton {
         onLoaded: root.applyInfo(text())
         onLoadFailed: {
             root.applyInfo("");
-            root.fetchInfo();
+            root.fetchInfo(false);
         }
     }
 

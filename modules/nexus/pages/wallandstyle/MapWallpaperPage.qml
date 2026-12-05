@@ -147,9 +147,35 @@ PageBase {
             onToggled: root.cfg.pin = checked
         }
 
+        // NIRI-PORT(F27): the map as wide as today went
+        ToggleRow {
+            text: Tr.tr("Follow my day")
+            subtext: {
+                if (!root.cfg.day)
+                    return Tr.tr("The map takes in everywhere this device and the phone have been today");
+                if (!MapWallpaper.dayWanted)
+                    return Tr.tr("Only for a map of where this device or the phone is");
+                if (MapWallpaper.dayUnsupported)
+                    return Tr.tr("The map server is too old to follow the day");
+                if (MapWallpaper.dayZoom <= 0)
+                    return Tr.tr("Asking the map server where today went");
+                return MapWallpaper.dayKm < 0.3 ? Tr.tr("Today stayed in one place") : Tr.tr("Today went %1 km across").arg(MapWallpaper.dayKm.toFixed(MapWallpaper.dayKm < 10 ? 1 : 0));
+            }
+            checked: root.cfg.day
+            onToggled: root.cfg.day = checked
+        }
+
+        ToggleRow {
+            visible: root.cfg.day
+            text: Tr.tr("Draw the day's trail")
+            subtext: Tr.tr("A line on the map from where the day began")
+            checked: root.cfg.dayTrail
+            onToggled: root.cfg.dayTrail = checked
+        }
+
         SelectRow {
             label: Tr.tr("Scale")
-            subtext: Tr.tr("How much of the place the map takes in")
+            subtext: root.cfg.day ? Tr.tr("The closest the map gets on a day spent in one place") : Tr.tr("How much of the place the map takes in")
             menuItems: root.zoomItems
             active: root.zoomItems.find(i => i.value === root.cfg.zoom) ?? root.zoomItems[1]
             onSelected: item => root.cfg.zoom = item.value

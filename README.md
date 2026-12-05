@@ -54,6 +54,10 @@ over `$NIRI_SOCKET` (module `Caelestia.Niri`, facade `services/Compositor.qml`).
   and `pauseProfile`, the power-switch profile at and below which it all stands still).
   A pin marks the place on the map (`background.mapWallpaper.pin`); the map server says where the place is in the
   picture, so it needs a `mangamapd` whose `/wallpaper?info=1` answers with `pin`.
+  **Follow my day** (`background.mapWallpaper.day`) makes the map as wide as today went: a day at home is the
+  neighbourhood up close, a trip to another town puts the whole way in one picture, with the day's trail drawn on
+  it (`dayTrail`). The map server keeps today's fixes of the phone's tracker and of this device (from 4 a.m.,
+  nothing older) and chooses the map; it needs a `mangamapd` with `/day`.
 - <a id="map-wallpaper-token-from-agenix"></a>**Map wallpaper token from agenix (fork).** The token is read from the
   file named by `background.mapWallpaper.tokenFile`, or by `$CAELESTIA_MAP_TOKEN_FILE` when that is empty; the file
   holds nothing but the token, and it wins over a token typed in the settings. With the agenix NixOS module:

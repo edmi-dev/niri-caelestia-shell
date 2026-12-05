@@ -17,6 +17,9 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
   niri-v2 нет, F07 не портирован; отпечаток в шелле — только локскрин). Стек sudo: `pam_fprintd` sufficient без `timeout=`
   (30 с) → `pam_unix`. Причина UNVERIFIED (агент работал на desktop без датчика). Человеку дан дифф для
   `hosts/kurva-lenovo/fingerprint.nix` (`timeout=10 max-tries=1`) и команды диагностики; ждём вывод.
+- F27 (режим «масштаб по прожитому дню»: `background.mapWallpaper.day`/`dayTrail`, Follow my day; просьба 2026-12-05) —
+  сделано, ждём живой проверки (VERIFY.md → F27). Нужен обновлённый `mangamapd` (`/day`, масштабы 4–7, `trail`/`mark` в
+  `info`; правки в amo-launcher-pixel не закоммичены агентом). Сервер начинает хранить след текущего дня (DECISIONS → F27).
 - F26 (метка места на обоях-карте, `background.mapWallpaper.pin`; просьба 2026-12-05) — сделано, ждём живой проверки
   (VERIFY.md → F26). Нужен обновлённый `mangamapd` (`pin` в `/wallpaper?info=1`; правка в amo-launcher-pixel не закоммичена агентом).
 - F25 (свои места: имя + координаты, выбор вручную, автопереключение по точкам доступа Wi-Fi; просьба 2026-12-05) — сделано,
