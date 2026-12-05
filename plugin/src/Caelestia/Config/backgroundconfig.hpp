@@ -87,6 +87,8 @@ class MapWallpaper : public settings::ObjectNode {
     CONFIG_PROPERTY(QString, ink, {})
     CONFIG_PROPERTY(QString, paper, {})
     CONFIG_PROPERTY(QString, accent, {})
+    // NIRI-PORT(F26): a mark on the map where the place is
+    CONFIG_PROPERTY(bool, pin, true)
     CONFIG_SUBOBJECT(MapAnimation, animation)
 };
 

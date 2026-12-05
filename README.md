@@ -52,6 +52,8 @@ over `$NIRI_SOCKET` (module `Caelestia.Niri`, facade `services/Compositor.qml`).
   The shell animates it by the weather: the sea under the picture, clouds, fog, rain, snow, gusts and thunder over it
   (`background.mapWallpaper.animation`: `enabled`, `sea`, `clouds`, `fog`, `rain`, `snow`, `wind`, `thunder`, `fps`,
   and `pauseProfile`, the power-switch profile at and below which it all stands still).
+  A pin marks the place on the map (`background.mapWallpaper.pin`); the map server says where the place is in the
+  picture, so it needs a `mangamapd` whose `/wallpaper?info=1` answers with `pin`.
 - <a id="map-wallpaper-token-from-agenix"></a>**Map wallpaper token from agenix (fork).** The token is read from the
   file named by `background.mapWallpaper.tokenFile`, or by `$CAELESTIA_MAP_TOKEN_FILE` when that is empty; the file
   holds nothing but the token, and it wins over a token typed in the settings. With the agenix NixOS module:

@@ -60,6 +60,8 @@ Singleton {
     property list<real> coast
     property bool swap
     property bool dark
+    property bool hasPin
+    property point pin: Qt.point(0.5, 0.5)
     readonly property color inkColour: `#${hex(cfg.ink, Colours.palette.m3onSurface)}`
     readonly property color paperColour: `#${hex(cfg.paper, Colours.palette.m3surface)}`
     // The picture's own two colours, and the same two by tone
@@ -256,6 +258,13 @@ Singleton {
         swap = known && info.swap === true;
         // Unknown: by the two colours asked for
         dark = known ? info.dark === true : paperColour.hslLightness < inkColour.hslLightness;
+        // NIRI-PORT(F26): where the place is in the picture (fractions), for the mark. A server too old to say
+        // (or an answer kept from one) has no "pin": asked again, once a picture.
+        const at = known && Array.isArray(info.pin) && info.pin.length === 2 ? info.pin : null;
+        hasPin = at !== null && at[0] > 0 && at[0] < 1 && at[1] > 0 && at[1] < 1;
+        pin = hasPin ? Qt.point(at[0], at[1]) : Qt.point(0.5, 0.5);
+        if (known && !("pin" in info))
+            fetchInfo();
     }
 
     function fetchInfo(): void {

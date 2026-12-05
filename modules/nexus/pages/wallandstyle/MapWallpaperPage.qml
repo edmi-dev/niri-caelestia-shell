@@ -139,6 +139,14 @@ PageBase {
             }
         }
 
+        // NIRI-PORT(F26): a mark where the place is
+        ToggleRow {
+            text: Tr.tr("Mark the place")
+            subtext: !root.cfg.pin || !MapWallpaper.active || MapWallpaper.hasPin ? Tr.tr("A pin on the map where the place is") : Tr.tr("The map server is too old to say where the place is in the picture")
+            checked: root.cfg.pin
+            onToggled: root.cfg.pin = checked
+        }
+
         SelectRow {
             label: Tr.tr("Scale")
             subtext: Tr.tr("How much of the place the map takes in")

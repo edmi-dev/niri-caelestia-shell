@@ -57,6 +57,13 @@ Variants {
                 sourceComponent: Wallpaper {}
             }
 
+            // NIRI-PORT(F26): the mark of the place, over the picture and under its weather
+            Loader {
+                anchors.fill: parent
+                active: wallpaper.active && MapWallpaper.active && MapWallpaper.hasPin && GlobalConfig.background.mapWallpaper.pin && Wallpapers.current === MapWallpaper.path
+                sourceComponent: MapPin {}
+            }
+
             // NIRI-PORT(F22): and its weather over it
             Loader {
                 anchors.fill: parent
