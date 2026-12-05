@@ -204,6 +204,20 @@
   грубой (догадка по IP внутри GeoClue/beacondb), а следом приходит Wi-Fi-точка; и что место взято не из ip-api
   (нет точки GeoClue → IP). Если Wi-Fi вокруг нет в базе beacondb, точнее не станет — тогда место задаётся вручную.
 
+
+## Свои места и переключение по Wi-Fi (F25, просьба человека 2026-12-05)
+- `services/Location.qml`: список мест `{name, lat, lon, aps: [{bssid, ssid}]}` и выбранное вручную имя — в
+  `~/.local/state/caelestia/places.json` (не в shell.json: это данные, а не настройки, и shell.json бывает read-only).
+- Порядок: место, выбранное вручную → место, чьи точки доступа слышны сейчас (больше всего совпавших BSSID, хватает одной)
+  → GeoClue → IP. Пока место подставлено, GeoClue не опрашивается. `weatherLocation` для погоды по-прежнему главнее.
+- Сопоставление по BSSID (адрес точки доступа), а не по SSID: одно имя носят сотни роутеров провайдера/сети кафе. SSID
+  хранится только для показа. Запоминаются 12 самых сильных точек на момент сохранения.
+- Что слышно — `nmcli -t -f BSSID,SSID,SIGNAL device wifi list --rescan no` (результат последнего скана NetworkManager, свой
+  скан не запускается): при старте, раз в `locationInterval`, и через 5 с после строки `nmcli monitor` с `connected`/`unavailable`.
+- VERIFIED (headless, поддельный nmcli, desktop): Home → Work → нет точек → GeoClue; выбор вручную и `auto` через IPC.
+  UNVERIFIED: точный текст строк `nmcli monitor` на живой системе; раздел «My places» на живом экране.
+- Известное ограничение: раздача с телефона, запомненная как точка места, «переедет» вместе с телефоном — перезапомнить
+  Wi-Fi кнопкой у места, когда раздача выключена.
 ## Обои-карта (F21, просьба человека 2026-12-05)
 - Картинку рисует сервер карт `mangamapd` (amo-launcher-pixel, `GET /wallpaper`), шелл только спрашивает и показывает:
   `services/MapWallpaper.qml` + `Caelestia.Services.MapServer` (GET в файл, PUT, заголовок `Authorization: Bearer`).

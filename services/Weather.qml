@@ -348,6 +348,9 @@ Singleton {
     // NIRI-PORT(F20): follow GeoClue's fixes; back to the IP lookup when it is switched off or fails
     Connections {
         function onCoordsChanged(): void {
+            // NIRI-PORT(F25): a saved place no longer stands in and there is no fix: not its weather any more
+            if (!Location.coords && !GlobalConfig.services.weatherLocation)
+                root.loc = "";
             root.reload();
         }
 

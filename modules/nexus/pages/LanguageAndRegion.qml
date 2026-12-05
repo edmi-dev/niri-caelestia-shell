@@ -77,6 +77,10 @@ PageBase {
 
     title: Tr.tr("Language & region")
 
+    // NIRI-PORT(F25): the access points around are read while the page is open
+    Component.onCompleted: Location.wanted = true
+    Component.onDestruction: Location.wanted = false
+
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
@@ -237,6 +241,131 @@ PageBase {
                     icon: "location_on"
                     value: `${modelData.la},${modelData.lo}`
                 }
+            }
+        }
+
+        // NIRI-PORT(F25): places of one's own, chosen by hand or by the Wi-Fi access points around
+        SectionHeader {
+            text: Tr.tr("My places")
+        }
+
+        SelectRow {
+            first: true
+            label: Tr.tr("Place")
+            subtext: {
+                if (Location.placeSource === "wifi")
+                    // TRANSLATORS: %1 = name of a saved place
+                    return Tr.tr("Now: %1, by the Wi-Fi around").arg(Location.place.name);
+                if (Location.placeSource === "manual")
+                    return Tr.tr("Chosen by hand: the location source is not asked");
+                return Location.places.length > 0 ? Tr.tr("No saved place's Wi-Fi is around: by the location source") : Tr.tr("Save a place below to switch to it");
+            }
+            menuItems: [autoMyPlace, ...myPlaceItems.instances]
+            active: menuItems.find(i => i.value === Location.selected) ?? autoMyPlace
+            fallbackIcon: "location_on"
+            onSelected: item => Location.select(item.value)
+
+            MenuItem {
+                id: autoMyPlace
+
+                text: Tr.trCtx("Auto", "my place")
+                icon: "wifi_find"
+                value: ""
+            }
+
+            Variants {
+                id: myPlaceItems
+
+                model: Location.places
+
+                MenuItem {
+                    required property var modelData
+
+                    text: modelData.name
+                    icon: "location_on"
+                    value: modelData.name
+                }
+            }
+        }
+
+        Repeater {
+            model: Location.places
+
+            ConnectedRect {
+                id: myPlace
+
+                required property var modelData
+                readonly property int wifi: (modelData.aps ?? []).length
+
+                Layout.fillWidth: true
+                implicitHeight: myPlaceRow.implicitHeight + Tokens.padding.medium * 2
+
+                RowLayout {
+                    id: myPlaceRow
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: Tokens.padding.largeIncreased
+                    anchors.rightMargin: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.small
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: myPlace.modelData.name
+                            font: Tokens.font.body.small
+                            elide: Text.ElideRight
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            // TRANSLATORS: %1 = coordinates, %2 = number of Wi-Fi access points, %3 = some of their names
+                            text: myPlace.wifi > 0 ? Tr.tr("%1 · Wi-Fi: %2 (%3)").arg(`${Number(myPlace.modelData.lat).toFixed(4)}, ${Number(myPlace.modelData.lon).toFixed(4)}`).arg(myPlace.wifi).arg([...new Set(myPlace.modelData.aps.map(a => a.ssid).filter(s => s))].slice(0, 3).join(", ")) : Tr.tr("%1 · no Wi-Fi remembered").arg(`${Number(myPlace.modelData.lat).toFixed(4)}, ${Number(myPlace.modelData.lon).toFixed(4)}`)
+                            color: Colours.palette.m3outline
+                            font: Tokens.font.label.small
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    // On: this place is known by the Wi-Fi access points around right now
+                    IconButton {
+                        icon: "wifi"
+                        type: IconButton.Tonal
+                        isToggle: true
+                        checked: myPlace.wifi > 0
+                        onClicked: Location.rememberWifi(myPlace.modelData.name, myPlace.wifi > 0)
+                    }
+
+                    IconButton {
+                        icon: "delete"
+                        type: IconButton.Text
+                        onClicked: Location.remove(myPlace.modelData.name)
+                    }
+                }
+            }
+        }
+
+        TextFieldRow {
+            id: newMyPlace
+
+            last: true
+            label: Tr.tr("Save a place")
+            subtext: Tr.tr("Name: here, with the Wi-Fi around. Or: Name @ 31.80, 34.65")
+            errorText: Tr.tr("No location to save: add @ latitude, longitude")
+            placeholderText: Tr.tr("Name")
+            maximumLength: 100
+            onEditingFinished: v => {
+                if (!v.trim())
+                    return;
+                const at = v.lastIndexOf("@");
+                const ok = at > 0 ? Location.save(v.slice(0, at), v.slice(at + 1), "") : Location.save(v, "", Weather.loc);
+                field.isError = !ok;
+                if (ok)
+                    clear();
             }
         }
 
