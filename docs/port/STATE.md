@@ -13,6 +13,12 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
   проверки (VERIFY.md → F20). nixos-config (не закоммичено агентом): `hosts/kurva-lenovo/default.nix` — `services.geoclue2`
   + `appConfig."caelestia-shell"`; `caelestia-niri-v2/default.nix` — seed `locationProvider`/`locationInterval`.
   Чтобы погода шла по GeoClue, `weatherLocation` в shell.json должен быть пуст (UI: Weather location → Auto).
+- Отпечаток в `sudo` «висит» после таймаута (жалоба 2026-12-05, kurva-lenovo): шелл в этом пути не участвует (polkit-агента в
+  niri-v2 нет, F07 не портирован; отпечаток в шелле — только локскрин). Стек sudo: `pam_fprintd` sufficient без `timeout=`
+  (30 с) → `pam_unix`. Причина UNVERIFIED (агент работал на desktop без датчика). Человеку дан дифф для
+  `hosts/kurva-lenovo/fingerprint.nix` (`timeout=10 max-tries=1`) и команды диагностики; ждём вывод.
+  Попутно найдено (не чинил): `modules/lock/Pam.qml` — `errorRetry` и повтор после Failed не проверяют `lock.secure`,
+  разговор с fprintd может остаться после разблокировки и держать датчик.
 - F23 (адрес и токен карты из настроек, `tokenFile`/`$CAELESTIA_MAP_TOKEN_FILE` для agenix; просьба 2026-12-05) — сделано, ждём
   живой проверки (VERIFY.md → F23). Человеку: секрет agenix и строка в nixos-config — по README («Map wallpaper token from agenix»).
 - F21 (обои-карта с mangamapd, `background.mapWallpaper`, общие точки; просьба 2026-12-05) — сделано, ждём живой проверки
