@@ -363,11 +363,37 @@ PageBase {
         TextFieldRow {
             id: newPlaceWhere
 
-            label: Tr.tr("City or coordinates")
-            subtext: Tr.tr("Ashdod, or 31.80, 34.65. Empty: where this device is now")
+            // The address chosen from the ones found, while the field still says it
+            property var picked: null
+            readonly property string where: picked && field.text === picked.label ? `${picked.lat},${picked.lon}` : field.text
+
+            label: Tr.tr("Address or coordinates")
+            subtext: Tr.tr("A street and house, a city, or 31.80, 34.65. Empty: here")
             placeholderText: Tr.tr("Here")
             maximumLength: 200
-            onValueEdited: Location.addStatus = ""
+            onValueEdited: v => {
+                Location.addStatus = "";
+                picked = null;
+                Location.suggest(v);
+            }
+        }
+
+        // The addresses found for what is typed
+        Repeater {
+            model: Location.suggestions
+
+            RowButton {
+                required property var modelData
+
+                icon: "location_on"
+                text: modelData.label
+                subtext: `${Number(modelData.lat).toFixed(4)}, ${Number(modelData.lon).toFixed(4)}`
+                onClicked: {
+                    newPlaceWhere.picked = modelData;
+                    newPlaceWhere.field.text = modelData.label;
+                    Location.suggest("");
+                }
+            }
         }
 
         RowButton {
@@ -376,19 +402,22 @@ PageBase {
             text: Tr.tr("Save place")
             subtext: {
                 if (Location.addStatus === "looking")
-                    return Tr.tr("Looking the place up…");
+                    return Tr.tr("Looking the address up…");
                 if (Location.addStatus === "notfound")
-                    return Tr.tr("No such place found: try another spelling, or coordinates");
+                    return Tr.tr("No such address found: try another spelling, or coordinates");
                 if (Location.addStatus === "nofix")
-                    return Tr.tr("This device's location is not known: enter a city or coordinates");
+                    return Tr.tr("This device's location is not known: enter an address or coordinates");
                 if (Location.addStatus === "noname")
                     return Tr.tr("Enter a name first");
                 if (Location.addStatus === "saved")
                     return Tr.tr("Saved");
-                return newPlaceWhere.field.text.trim() ? Tr.tr("At the city or coordinates entered") : Tr.tr("Here, with the Wi-Fi around");
+                if (newPlaceWhere.picked && newPlaceWhere.where !== newPlaceWhere.field.text)
+                    return Tr.tr("At the address chosen; the weather and the map will go by it");
+                return newPlaceWhere.field.text.trim() ? Tr.tr("At the first address found; the weather and the map will go by it") : Tr.tr("Here, with the Wi-Fi around");
             }
-            onClicked: Location.add(newPlaceName.field.text, newPlaceWhere.field.text, Weather.loc, () => {
+            onClicked: Location.add(newPlaceName.field.text, newPlaceWhere.where, Weather.loc, () => {
                 newPlaceName.clear();
+                newPlaceWhere.picked = null;
                 newPlaceWhere.clear();
             })
         }

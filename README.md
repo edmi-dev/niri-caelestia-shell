@@ -35,12 +35,13 @@ over `$NIRI_SOCKET` (module `Caelestia.Niri`, facade `services/Compositor.qml`).
   (minutes) pick where the weather's location comes from when `services.weatherLocation` is empty. GeoClue2 must
   allow the desktop id `caelestia-shell`; on NixOS:
   `services.geoclue2 = { enable = true; appConfig."caelestia-shell" = { isAllowed = true; isSystem = true; }; };`
-- **My places (fork).** Settings → Language & region → My places: save a place under a name, with a city or coordinates (left
+- **My places (fork).** Settings → Language & region → My places: save a place under a name, with an address (streets and houses, suggested as you type) or coordinates (left
   empty: where the device is now, with the Wi-Fi around), then pick one by hand or leave it on Auto. On Auto the
   shell switches to a saved place when the Wi-Fi access points remembered for it are around; they are matched by
   address (BSSID), not by network name, and the Wi-Fi button of a place re-reads them from what is around now. A
-  place in use stands in for GeoClue: the weather and the map wallpaper go by it. Kept in
-  `~/.local/state/caelestia/places.json`; IPC target `location` (`place <name>|auto`, `add <name> <city or lat,lon>`, `list`, `status`).
+  place in use stands in for GeoClue: the weather and the map wallpaper go by it, and one chosen by hand also comes
+  before `services.weatherLocation`. Addresses are looked up at photon.komoot.io (OpenStreetMap data). Kept in
+  `~/.local/state/caelestia/places.json`; IPC target `location` (`place <name>|auto`, `add <name> <address or lat,lon>`, `list`, `status`).
 - **Map wallpaper (fork).** `background.mapWallpaper` (`enabled`, `place`, `zoom`, `turn`, `hour`, `ink`, `paper`,
   `accent`, `server`, `tokenFile`) shows an isometric map drawn by a `mangamapd` map server in place of the wallpaper.
   Settings: Wallpaper & style → Map wallpaper; IPC target `mapWallpaper` (`refresh`, `toggle`, `status`).

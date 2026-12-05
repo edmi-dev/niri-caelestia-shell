@@ -40,7 +40,8 @@ Singleton {
     }
 
     function reload(): void {
-        const configLocation = GlobalConfig.services.weatherLocation;
+        // NIRI-PORT(F25): a place of one's own chosen by hand comes before the configured location
+        const configLocation = Location.manual ? "" : GlobalConfig.services.weatherLocation;
 
         if (configLocation) {
             if (configLocation.indexOf(",") !== -1 && !isNaN(parseFloat(configLocation.split(",")[0]))) {
@@ -351,6 +352,10 @@ Singleton {
             // NIRI-PORT(F25): a saved place no longer stands in and there is no fix: not its weather any more
             if (!Location.coords && !GlobalConfig.services.weatherLocation)
                 root.loc = "";
+            root.reload();
+        }
+
+        function onManualChanged(): void {
             root.reload();
         }
 

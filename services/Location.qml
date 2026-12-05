@@ -146,9 +146,58 @@ Singleton {
 
     // How the last add() went: "", "looking", "saved", "noname", "nofix" or "notfound"
     property string addStatus
+    // Addresses found for what is being typed: [{label, lat, lon}]
+    property list<var> suggestions
+    property string asked
 
-    // Saves a place from what was typed: `where` is "lat,lon", a city's name (looked up at Open-Meteo, as the
-    // weather's is) or empty for where this device is. `done` is called once it is saved.
+    // Streets and houses are looked up at Photon (photon.komoot.io, OpenStreetMap's data), which is made for
+    // search as one types. It names places in the local language, or in English, German or French when asked.
+    function lookup(text: string, count: int, done: var): void {
+        const lang = Qt.locale().name.split("_")[0];
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&limit=${count}${["en", "de", "fr"].includes(lang) ? `&lang=${lang}` : ""}`;
+        Requests.get(url, body => {
+            const found = [];
+            try {
+                for (const f of JSON.parse(body).features ?? []) {
+                    const p = f.properties ?? {};
+                    const [lon, lat] = f.geometry?.coordinates ?? [];
+                    if (!Number.isFinite(lat) || !Number.isFinite(lon))
+                        continue;
+                    const street = [p.street, p.housenumber].filter(s => s).join(" ");
+                    const parts = [p.name, street, p.city ?? p.county ?? p.state, p.country].filter(s => s);
+                    found.push({
+                        label: [...new Set(parts)].join(", "),
+                        lat,
+                        lon
+                    });
+                }
+            } catch (e) {
+                console.warn(lc, `Unable to parse the address lookup: ${e}`);
+            }
+            done(found);
+        }, error => {
+            console.warn(lc, `Address lookup failed: ${error}`);
+            done([]);
+        });
+    }
+
+    // Asks for addresses like the text once the typing has paused; none for coordinates or a couple of letters
+    function suggest(text: string): void {
+        asked = text.trim();
+        if (asked.length < 3 || isCoords(asked)) {
+            suggestTimer.stop();
+            suggestions = [];
+        } else {
+            suggestTimer.restart();
+        }
+    }
+
+    function isCoords(text: string): bool {
+        return /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(text.trim());
+    }
+
+    // Saves a place from what was typed and chooses it: `where` is "lat,lon", an address (the first one found
+    // for it) or empty for where this device is. `done` is called once it is saved.
     function add(name: string, where: string, fallback: string, done: var): void {
         name = name.trim();
         where = where.trim();
@@ -159,30 +208,23 @@ Singleton {
 
         const finish = ok => {
             addStatus = ok ? "saved" : where ? "notfound" : "nofix";
-            if (ok && done)
+            if (!ok)
+                return;
+            // A place entered by hand is the one meant; one saved on the spot is found by its Wi-Fi anyway
+            if (where)
+                select(name);
+            suggest("");
+            if (done)
                 done();
         };
 
-        if (!where || /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(where)) {
+        if (!where || isCoords(where)) {
             finish(save(name, where, fallback));
             return;
         }
 
         addStatus = "looking";
-        const lang = Qt.locale().name.split("_")[0] || "en";
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(where)}&count=1&language=${lang}&format=json`;
-        Requests.get(url, text => {
-            let found = null;
-            try {
-                found = JSON.parse(text).results?.[0] ?? null;
-            } catch (e) {
-                console.warn(lc, `Unable to parse the place lookup: ${e}`);
-            }
-            finish(found !== null && save(name, `${found.latitude},${found.longitude}`, ""));
-        }, error => {
-            console.warn(lc, `Place lookup failed: ${error}`);
-            finish(false);
-        });
+        lookup(where, 1, found => finish(found.length > 0 && save(name, `${found[0].lat},${found[0].lon}`, "")));
     }
 
     // Remembers the access points around as this place's (empty list when `forget`)
@@ -265,6 +307,20 @@ Singleton {
         onTriggered: root.scan()
     }
 
+    Timer {
+        id: suggestTimer
+
+        interval: 450
+        onTriggered: {
+            const text = root.asked;
+            root.lookup(text, 5, found => {
+                // Typed on since: the answer is for something else
+                if (text === root.asked)
+                    root.suggestions = found;
+            });
+        }
+    }
+
     FileView {
         id: storage
 
@@ -293,6 +349,15 @@ Singleton {
         // `where`: "lat,lon", a city's name, or "" for where this device is
         function add(name: string, where: string): void {
             root.add(name, where, "", null);
+        }
+
+        // The addresses found for a text, after `suggest`
+        function suggest(text: string): void {
+            root.suggest(text);
+        }
+
+        function suggestions(): string {
+            return root.suggestions.map(s => `${s.label}\t${s.lat},${s.lon}`).join("\n");
         }
 
         function list(): string {
