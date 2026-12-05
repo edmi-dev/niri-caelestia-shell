@@ -87,8 +87,8 @@
 - [ ] Нагрузка: `nvtop`/`powertop` при дожде и при ясной погоде; экран блокировки — на месте моря цвет воды, не чёрное.
 
 ## F25 — Свои места (2026-12-05)
-- [ ] Settings → Language & region → My places: «Дом» + Enter — место сохранено с координатами и «Wi-Fi: N (имена)».
-- [ ] «Работа @ 32.09, 34.88» + Enter — место без Wi-Fi; кнопка Wi-Fi у места запоминает/забывает точки вокруг.
+- [ ] Settings → Language & region → My places: New place «Дом», второе поле пустое, Save place — место с координатами и «Wi-Fi: N (имена)».
+- [ ] New place «Работа» + «32.09, 34.88» или название города (поиск Open-Meteo: города, не улицы) — место без Wi-Fi; кнопка Wi-Fi у места запоминает/забывает точки вокруг.
 - [ ] Place → выбрать место: погода и обои-карта переходят на него; Auto дома: «Now: Дом, by the Wi-Fi around».
 - [ ] Уехать/выключить Wi-Fi: через ≤ `locationInterval` минут место снова по Location source.
 - [ ] `caelestia-shell ipc call location status` / `list` / `place Дом` / `place auto`.

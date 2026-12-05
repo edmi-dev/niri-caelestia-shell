@@ -8,6 +8,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Caelestia
 import Caelestia.Config
 import Caelestia.Services
 import qs.utils
@@ -143,6 +144,47 @@ Singleton {
         return true;
     }
 
+    // How the last add() went: "", "looking", "saved", "noname", "nofix" or "notfound"
+    property string addStatus
+
+    // Saves a place from what was typed: `where` is "lat,lon", a city's name (looked up at Open-Meteo, as the
+    // weather's is) or empty for where this device is. `done` is called once it is saved.
+    function add(name: string, where: string, fallback: string, done: var): void {
+        name = name.trim();
+        where = where.trim();
+        if (!name) {
+            addStatus = "noname";
+            return;
+        }
+
+        const finish = ok => {
+            addStatus = ok ? "saved" : where ? "notfound" : "nofix";
+            if (ok && done)
+                done();
+        };
+
+        if (!where || /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(where)) {
+            finish(save(name, where, fallback));
+            return;
+        }
+
+        addStatus = "looking";
+        const lang = Qt.locale().name.split("_")[0] || "en";
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(where)}&count=1&language=${lang}&format=json`;
+        Requests.get(url, text => {
+            let found = null;
+            try {
+                found = JSON.parse(text).results?.[0] ?? null;
+            } catch (e) {
+                console.warn(lc, `Unable to parse the place lookup: ${e}`);
+            }
+            finish(found !== null && save(name, `${found.latitude},${found.longitude}`, ""));
+        }, error => {
+            console.warn(lc, `Place lookup failed: ${error}`);
+            finish(false);
+        });
+    }
+
     // Remembers the access points around as this place's (empty list when `forget`)
     function rememberWifi(name: string, forget: bool): void {
         places = places.map(p => p.name === name ? Object.assign({}, p, {
@@ -246,6 +288,11 @@ Singleton {
         // A saved place's name; "auto" or "": by Wi-Fi, else GeoClue
         function place(name: string): string {
             return root.select(name === "auto" ? "" : name) ? "ok" : `no place named ${name}`;
+        }
+
+        // `where`: "lat,lon", a city's name, or "" for where this device is
+        function add(name: string, where: string): void {
+            root.add(name, where, "", null);
         }
 
         function list(): string {

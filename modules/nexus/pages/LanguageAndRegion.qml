@@ -349,24 +349,48 @@ PageBase {
             }
         }
 
+        // By hand: a name, and where it is. Nothing: where the device is now, with the Wi-Fi around.
         TextFieldRow {
-            id: newMyPlace
+            id: newPlaceName
 
-            last: true
-            label: Tr.tr("Save a place")
-            subtext: Tr.tr("Name: here, with the Wi-Fi around. Or: Name @ 31.80, 34.65")
-            errorText: Tr.tr("No location to save: add @ latitude, longitude")
+            label: Tr.tr("New place")
+            subtext: Tr.tr("What to call it")
             placeholderText: Tr.tr("Name")
             maximumLength: 100
-            onEditingFinished: v => {
-                if (!v.trim())
-                    return;
-                const at = v.lastIndexOf("@");
-                const ok = at > 0 ? Location.save(v.slice(0, at), v.slice(at + 1), "") : Location.save(v, "", Weather.loc);
-                field.isError = !ok;
-                if (ok)
-                    clear();
+            onValueEdited: Location.addStatus = ""
+        }
+
+        TextFieldRow {
+            id: newPlaceWhere
+
+            label: Tr.tr("City or coordinates")
+            subtext: Tr.tr("Ashdod, or 31.80, 34.65. Empty: where this device is now")
+            placeholderText: Tr.tr("Here")
+            maximumLength: 200
+            onValueEdited: Location.addStatus = ""
+        }
+
+        RowButton {
+            last: true
+            icon: "add_location"
+            text: Tr.tr("Save place")
+            subtext: {
+                if (Location.addStatus === "looking")
+                    return Tr.tr("Looking the place up…");
+                if (Location.addStatus === "notfound")
+                    return Tr.tr("No such place found: try another spelling, or coordinates");
+                if (Location.addStatus === "nofix")
+                    return Tr.tr("This device's location is not known: enter a city or coordinates");
+                if (Location.addStatus === "noname")
+                    return Tr.tr("Enter a name first");
+                if (Location.addStatus === "saved")
+                    return Tr.tr("Saved");
+                return newPlaceWhere.field.text.trim() ? Tr.tr("At the city or coordinates entered") : Tr.tr("Here, with the Wi-Fi around");
             }
+            onClicked: Location.add(newPlaceName.field.text, newPlaceWhere.field.text, Weather.loc, () => {
+                newPlaceName.clear();
+                newPlaceWhere.clear();
+            })
         }
 
         // Units
