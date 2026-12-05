@@ -86,6 +86,12 @@
 - [ ] Тёмная схема и ночь: цвета моря/облаков совпадают с картинкой (UNVERIFIED).
 - [ ] Нагрузка: `nvtop`/`powertop` при дожде и при ясной погоде; экран блокировки — на месте моря цвет воды, не чёрное.
 
+## F24 — Отпечаток после разблокировки (2026-12-05)
+- [ ] Заблокировать, не трогать датчик ~35 с (FP ERROR), сразу ввести пароль. После входа `fprintd-verify` работает (датчик не занят), `sudo` принимает палец.
+
+## F20 — точность места (2026-12-05)
+- [ ] Settings → Language & region → Location source: «GeoClue: …, ±N m» в Ашдоде; если «approximate … ±N km» или «by IP address» — сообщить агенту.
+
 ## F23 — Адрес и токен карты из настроек / agenix (2026-12-05)
 - [ ] Без адреса и токена: под выключателем «Not set up: enter the server's address below», в Wallpaper & style — «Not set up».
 - [ ] Server → Address и Token (точки вместо символов) + Enter: карта появляется; `~/.local/state/caelestia/mapwallpaper/token` — 0600, в shell.json токена нет.

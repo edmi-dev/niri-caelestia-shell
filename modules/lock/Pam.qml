@@ -250,7 +250,8 @@ Scope {
                     ctx.tries++;
                     if (ctx.tries < ctx.maxTries) {
                         ctx.state = Pam.Failed;
-                        if (ctx.retryOnFail)
+                        // NIRI-PORT(F24): not once unlocked, or the sensor stays claimed in the background
+                        if (ctx.retryOnFail && root.lock.secure)
                             start();
                     } else {
                         ctx.state = Pam.MaxTries;
@@ -267,7 +268,11 @@ Scope {
             id: errorRetry
 
             interval: 800
-            onTriggered: pam.start()
+            // NIRI-PORT(F24): the retry may come due after the unlock; started then, it would never be stopped
+            onTriggered: {
+                if (ctx.canAttempt)
+                    pam.start();
+            }
         }
 
         Timer {

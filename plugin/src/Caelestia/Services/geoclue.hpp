@@ -64,6 +64,7 @@ private:
     void start();
     void readLocation(const QString& path);
     void onTimeout();
+    void commit();
     void finish(const QString& error);
     void stopClient();
 
@@ -81,6 +82,14 @@ private:
     // Bumped on every refresh and on finish, so replies of an abandoned attempt are ignored
     quint64 m_generation = 0;
     QTimer m_timer;
+
+    // NIRI-PORT(F20): GeoClue gives what it has at once (the last fix, or a guess by IP address, kilometres off)
+    // and the Wi-Fi fix seconds later, so a coarse fix is held while a finer one may still come
+    bool m_held = false;
+    double m_heldLatitude = 0.0;
+    double m_heldLongitude = 0.0;
+    double m_heldAccuracy = 0.0;
+    QTimer m_settle;
 };
 
 } // namespace caelestia::services

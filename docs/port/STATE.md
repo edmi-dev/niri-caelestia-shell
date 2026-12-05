@@ -17,8 +17,10 @@ S9 — живая проверка на kurva-lenovo (niri 26.04, eDP-1 + DP-2).
   niri-v2 нет, F07 не портирован; отпечаток в шелле — только локскрин). Стек sudo: `pam_fprintd` sufficient без `timeout=`
   (30 с) → `pam_unix`. Причина UNVERIFIED (агент работал на desktop без датчика). Человеку дан дифф для
   `hosts/kurva-lenovo/fingerprint.nix` (`timeout=10 max-tries=1`) и команды диагностики; ждём вывод.
-  Попутно найдено (не чинил): `modules/lock/Pam.qml` — `errorRetry` и повтор после Failed не проверяют `lock.secure`,
-  разговор с fprintd может остаться после разблокировки и держать датчик.
+- F24 (локскрин: повтор отпечатка после разблокировки держал датчик; просьба 2026-12-05) — исправлено в `modules/lock/Pam.qml`
+  (`errorRetry` и повтор после Failed смотрят на `lock.secure`), ждём живой проверки (VERIFY.md → F24).
+- Место определилось неверно (Петах-Тиква вместо Ашдода, 2026-12-05): GeoClue-клиент теперь ждёт точную точку после грубой
+  (DECISIONS → F20). Ждём, что покажет Settings → Language & region → Location source (источник и ±точность).
 - F23 (адрес и токен карты из настроек, `tokenFile`/`$CAELESTIA_MAP_TOKEN_FILE` для agenix; просьба 2026-12-05) — сделано, ждём
   живой проверки (VERIFY.md → F23). Человеку: секрет agenix и строка в nixos-config — по README («Map wallpaper token from agenix»).
 - F21 (обои-карта с mangamapd, `background.mapWallpaper`, общие точки; просьба 2026-12-05) — сделано, ждём живой проверки

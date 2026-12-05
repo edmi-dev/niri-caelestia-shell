@@ -181,6 +181,10 @@ PageBase {
                     return Tr.tr("Approximate, by IP address");
                 if (!Location.available)
                     return Location.strict ? Tr.tr("GeoClue is not available") : Tr.tr("GeoClue is not available: by IP address");
+                // A fix kilometres wide is GeoClue's guess by IP address: no known Wi-Fi around
+                if (Location.valid && Location.accuracy > 5000)
+                    // TRANSLATORS: %1 = coordinates, %2 = accuracy in kilometres
+                    return Tr.tr("GeoClue, approximate: %1, ±%2 km").arg(Location.rounded(2)).arg(Math.round(Location.accuracy / 1000));
                 if (Location.valid)
                     // TRANSLATORS: %1 = coordinates, %2 = accuracy in metres
                     return Tr.tr("GeoClue: %1, ±%2 m").arg(Location.rounded(4)).arg(Math.round(Location.accuracy));

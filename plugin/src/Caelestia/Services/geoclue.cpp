@@ -31,6 +31,11 @@ const auto propsIface = u"org.freedesktop.DBus.Properties"_s;
 // GClueAccuracyLevel: exact
 constexpr uint accuracyExact = 8;
 
+// Metres: a fix this good is taken at once
+constexpr double fineAccuracy = 1000.0;
+// How long a finer fix is waited for after a coarse one
+constexpr int settleMs = 25000;
+
 QDBusConnection bus() {
     return QDBusConnection::systemBus();
 }
@@ -51,6 +56,8 @@ GeoClue::GeoClue(QObject* parent)
     : QObject(parent) {
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, &GeoClue::onTimeout);
+    m_settle.setSingleShot(true);
+    connect(&m_settle, &QTimer::timeout, this, &GeoClue::commit);
 
     // A restarted GeoClue forgets its clients
     auto* watcher = new QDBusServiceWatcher(service, bus(), QDBusServiceWatcher::WatchForOwnerChange, this);
@@ -138,6 +145,7 @@ void GeoClue::refresh() {
 
     setBusy(true);
     ++m_generation;
+    m_held = false;
     m_timer.start(qMax(1000, m_timeout));
 
     if (!m_clientPath.isEmpty()) {
@@ -206,7 +214,10 @@ void GeoClue::readLocation(const QString& path) {
             return;
 
         if (reply.isError()) {
-            finish(reply.error().message());
+            if (m_held)
+                commit();
+            else
+                finish(reply.error().message());
             return;
         }
 
@@ -217,23 +228,52 @@ void GeoClue::readLocation(const QString& path) {
         const double lon = props.value(u"Longitude"_s).toDouble(&lonOk);
 
         if (!latOk || !lonOk || qAbs(lat) > 90.0 || qAbs(lon) > 180.0) {
-            finish(u"GeoClue returned no coordinates"_s);
+            if (m_held)
+                commit();
+            else
+                finish(u"GeoClue returned no coordinates"_s);
             return;
         }
 
-        m_latitude = lat;
-        m_longitude = lon;
-        m_accuracy = props.value(u"Accuracy"_s).toDouble();
-        m_valid = true;
-        qCDebug(lcGeoClue) << "fix" << lat << lon << "accuracy" << m_accuracy;
-        emit updated();
-        finish({});
+        // Unknown accuracy counts as coarse
+        const double reported = props.value(u"Accuracy"_s).toDouble();
+        const double accuracy = reported > 0.0 ? reported : 1e9;
+        qCDebug(lcGeoClue) << "fix" << lat << lon << "accuracy" << reported;
+
+        if (!m_held || accuracy <= m_heldAccuracy) {
+            m_held = true;
+            m_heldLatitude = lat;
+            m_heldLongitude = lon;
+            m_heldAccuracy = accuracy;
+        }
+
+        if (m_heldAccuracy <= fineAccuracy || !m_timer.isActive())
+            commit();
+        else if (!m_settle.isActive())
+            m_settle.start(qMin(settleMs, qMax(0, m_timer.remainingTime() - 1000)));
     });
+}
+
+void GeoClue::commit() {
+    if (!m_busy || !m_held)
+        return;
+
+    m_latitude = m_heldLatitude;
+    m_longitude = m_heldLongitude;
+    m_accuracy = m_heldAccuracy >= 1e9 ? 0.0 : m_heldAccuracy;
+    m_valid = true;
+    emit updated();
+    finish({});
 }
 
 void GeoClue::onTimeout() {
     if (!m_busy)
         return;
+
+    if (m_held) {
+        commit();
+        return;
+    }
 
     if (m_clientPath.isEmpty()) {
         finish(u"GeoClue did not answer"_s);
@@ -262,6 +302,8 @@ void GeoClue::onTimeout() {
 void GeoClue::finish(const QString& error) {
     ++m_generation;
     m_timer.stop();
+    m_settle.stop();
+    m_held = false;
     stopClient();
 
     if (m_error != error) {
